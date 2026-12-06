@@ -11,23 +11,51 @@ interface InsightsDrawerProps {
   readonly onClose: () => void;
 }
 
+function DrawerHeader({ onClose }: { readonly onClose: () => void }) {
+  return (
+    <div className={styles.headerRow}>
+      <h2 id="insights-dialog-title" className={styles.title}>
+        On-Device Comprehension Insights
+      </h2>
+      <button
+        type="button"
+        className={styles.closeButton}
+        aria-label="Close insights drawer"
+        onClick={onClose}
+      >
+        <CloseIcon size={18} />
+      </button>
+    </div>
+  );
+}
+
+function DrawerBody({ analysis }: { readonly analysis: ReadabilityAnalysis }) {
+  const [selectedOption, setSelectedOption] = useState<number | null>(null);
+  useEffect(() => {
+    setSelectedOption(null);
+  }, [analysis.comprehensionQuestion.prompt]);
+  return (
+    <>
+      <RhythmStatsSection analysis={analysis} />
+      <ConceptsAndTakeaways analysis={analysis} />
+      <ComprehensionQuiz
+        question={analysis.comprehensionQuestion}
+        selectedOption={selectedOption}
+        onSelectOption={setSelectedOption}
+      />
+    </>
+  );
+}
+
 /**
  * Accessible slide-over modal presenting on-device rhythm insights and comprehension checks.
  */
 export function InsightsDrawer({ isOpen, analysis, onClose }: InsightsDrawerProps) {
   const drawerRef = useRef<HTMLDivElement | null>(null);
-  const [selectedOption, setSelectedOption] = useState<number | null>(null);
-
   useFocusTrap(isOpen, drawerRef, onClose);
-
-  useEffect(() => {
-    setSelectedOption(null);
-  }, [analysis.comprehensionQuestion.prompt]);
-
   if (!isOpen) {
     return null;
   }
-
   return (
     <div className={styles.backdrop}>
       <button
@@ -44,27 +72,8 @@ export function InsightsDrawer({ isOpen, analysis, onClose }: InsightsDrawerProp
         aria-modal="true"
         aria-labelledby="insights-dialog-title"
       >
-        <div className={styles.headerRow}>
-          <h2 id="insights-dialog-title" className={styles.title}>
-            On-Device Comprehension Insights
-          </h2>
-          <button
-            type="button"
-            className={styles.closeButton}
-            aria-label="Close insights drawer"
-            onClick={onClose}
-          >
-            <CloseIcon size={18} />
-          </button>
-        </div>
-
-        <RhythmStatsSection analysis={analysis} />
-        <ConceptsAndTakeaways analysis={analysis} />
-        <ComprehensionQuiz
-          question={analysis.comprehensionQuestion}
-          selectedOption={selectedOption}
-          onSelectOption={setSelectedOption}
-        />
+        <DrawerHeader onClose={onClose} />
+        <DrawerBody analysis={analysis} />
       </div>
     </div>
   );

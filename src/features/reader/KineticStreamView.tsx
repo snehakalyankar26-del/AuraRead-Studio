@@ -26,63 +26,134 @@ function StreamWordContent({
   if (!anchorHighlight) {
     return <>{chunk}</>;
   }
-  const segments = segmentParagraphWords(chunk);
   return (
     <>
-      {segments.map((segment, index) => (
-        <Fragment key={`${String(index)}-${segment.prefix}`}>
-          <strong className={styles.anchorPrefix}>{segment.prefix}</strong>
-          {segment.suffix}
-          {segment.trailingSpace}
+      {segmentParagraphWords(chunk).map((seg, index) => (
+        <Fragment key={`${String(index)}-${seg.prefix}`}>
+          <strong className={styles.anchorPrefix}>{seg.prefix}</strong>
+          {seg.suffix}
+          {seg.trailingSpace}
         </Fragment>
       ))}
     </>
   );
 }
 
-interface StreamControlsProps {
-  readonly player: ReturnType<typeof useKineticPlayer>;
+function ProgressMeta(props: {
+  readonly cursorIndex: number;
+  readonly totalWords: number;
+  readonly wordsPerMinute: number;
   readonly chunkSize: number;
+}) {
+  return (
+    <div className={styles.metaRow}>
+      <span>
+        Word {props.totalWords === 0 ? 0 : props.cursorIndex + 1} of {props.totalWords}
+      </span>
+      <span>
+        {props.wordsPerMinute} WPM · {props.chunkSize} {props.chunkSize === 1 ? 'word' : 'words'}
+        /beat
+      </span>
+    </div>
+  );
 }
 
-function StreamControls({ player, chunkSize }: StreamControlsProps) {
+function StreamProgress(props: {
+  readonly progressPercent: number;
+  readonly cursorIndex: number;
+  readonly totalWords: number;
+  readonly wordsPerMinute: number;
+  readonly chunkSize: number;
+}) {
+  return (
+    <div className={styles.progressRow}>
+      <progress
+        className={styles.progressBar}
+        value={props.progressPercent}
+        max={100}
+        aria-label="Kinetic stream reading progress"
+      />
+      <ProgressMeta {...props} />
+    </div>
+  );
+}
+
+function PlayPauseButton({
+  isPlaying,
+  disabled,
+  onClick,
+}: {
+  readonly isPlaying: boolean;
+  readonly disabled: boolean;
+  readonly onClick: () => void;
+}) {
+  return (
+    <button type="button" className={styles.primaryButton} onClick={onClick} disabled={disabled}>
+      {isPlaying ? <PauseIcon size={16} /> : <PlayIcon size={16} />}
+      <span>{isPlaying ? 'Pause Stream' : 'Start Stream'}</span>
+    </button>
+  );
+}
+
+function BackButton({
+  disabled,
+  onClick,
+}: {
+  readonly disabled: boolean;
+  readonly onClick: () => void;
+}) {
+  return (
+    <button type="button" className={styles.secondaryButton} onClick={onClick} disabled={disabled}>
+      <StepBackIcon size={16} />
+      <span>Back</span>
+    </button>
+  );
+}
+
+function NextButton({
+  disabled,
+  onClick,
+}: {
+  readonly disabled: boolean;
+  readonly onClick: () => void;
+}) {
+  return (
+    <button type="button" className={styles.secondaryButton} onClick={onClick} disabled={disabled}>
+      <span>Next</span>
+      <StepForwardIcon size={16} />
+    </button>
+  );
+}
+
+function ResetButton({
+  disabled,
+  onClick,
+}: {
+  readonly disabled: boolean;
+  readonly onClick: () => void;
+}) {
+  return (
+    <button type="button" className={styles.secondaryButton} onClick={onClick} disabled={disabled}>
+      Reset
+    </button>
+  );
+}
+
+function StreamControls({
+  player,
+  chunkSize,
+}: {
+  readonly player: ReturnType<typeof useKineticPlayer>;
+  readonly chunkSize: number;
+}) {
+  const atEnd = player.cursorIndex + chunkSize >= player.totalWords;
+  const empty = player.totalWords === 0;
   return (
     <div className={styles.controls}>
-      <button
-        type="button"
-        className={styles.secondaryButton}
-        onClick={player.stepBackward}
-        disabled={player.totalWords === 0 || player.cursorIndex === 0}
-      >
-        <StepBackIcon size={16} />
-        <span>Back</span>
-      </button>
-      <button
-        type="button"
-        className={styles.primaryButton}
-        onClick={player.togglePlay}
-        disabled={player.totalWords === 0}
-      >
-        {player.isPlaying ? <PauseIcon size={16} /> : <PlayIcon size={16} />}
-        <span>{player.isPlaying ? 'Pause Stream' : 'Start Stream'}</span>
-      </button>
-      <button
-        type="button"
-        className={styles.secondaryButton}
-        onClick={player.stepForward}
-        disabled={player.totalWords === 0 || player.cursorIndex + chunkSize >= player.totalWords}
-      >
-        <span>Next</span>
-        <StepForwardIcon size={16} />
-      </button>
-      <button
-        type="button"
-        className={styles.secondaryButton}
-        onClick={player.reset}
-        disabled={player.totalWords === 0}
-      >
-        Reset
-      </button>
+      <BackButton disabled={empty || player.cursorIndex === 0} onClick={player.stepBackward} />
+      <PlayPauseButton isPlaying={player.isPlaying} disabled={empty} onClick={player.togglePlay} />
+      <NextButton disabled={empty || atEnd} onClick={player.stepForward} />
+      <ResetButton disabled={empty} onClick={player.reset} />
     </div>
   );
 }
@@ -90,40 +161,24 @@ function StreamControls({ player, chunkSize }: StreamControlsProps) {
 /**
  * Guided paced word-chunk reader for sustained single-point visual focus.
  */
-export function KineticStreamView({
-  text,
-  wordsPerMinute,
-  chunkSize,
-  anchorHighlight,
-  isActive,
-}: KineticStreamViewProps) {
+export function KineticStreamView(props: KineticStreamViewProps) {
   const prefersReducedMotion = useReducedMotion();
-  const player = useKineticPlayer({ text, wordsPerMinute, chunkSize, isActive });
-
+  const player = useKineticPlayer(props);
   return (
     <div className={styles.streamCard}>
       <div className={styles.stage} aria-live="off">
         <p className={styles.wordDisplay}>
-          <StreamWordContent chunk={player.currentChunk} anchorHighlight={anchorHighlight} />
+          <StreamWordContent chunk={player.currentChunk} anchorHighlight={props.anchorHighlight} />
         </p>
       </div>
-      <div className={styles.progressRow}>
-        <progress
-          className={styles.progressBar}
-          value={player.progressPercent}
-          max={100}
-          aria-label="Kinetic stream reading progress"
-        />
-        <div className={styles.metaRow}>
-          <span>
-            Word {player.totalWords === 0 ? 0 : player.cursorIndex + 1} of {player.totalWords}
-          </span>
-          <span>
-            {wordsPerMinute} WPM · {chunkSize} {chunkSize === 1 ? 'word' : 'words'}/beat
-          </span>
-        </div>
-      </div>
-      <StreamControls player={player} chunkSize={chunkSize} />
+      <StreamProgress
+        progressPercent={player.progressPercent}
+        cursorIndex={player.cursorIndex}
+        totalWords={player.totalWords}
+        wordsPerMinute={props.wordsPerMinute}
+        chunkSize={props.chunkSize}
+      />
+      <StreamControls player={player} chunkSize={props.chunkSize} />
       {prefersReducedMotion ? (
         <p className={styles.motionNotice}>
           Reduced-motion preference detected: transitions disabled for calm step pacing.

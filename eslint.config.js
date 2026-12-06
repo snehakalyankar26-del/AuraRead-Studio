@@ -48,6 +48,7 @@ export default tseslint.config(
     rules: {
       complexity: ['error', 10],
       'max-lines': ['error', { max: 180, skipBlankLines: true, skipComments: true }],
+      'max-lines-per-function': ['error', { max: 30, skipBlankLines: true, skipComments: true }],
     },
   },
   prettierConfig,

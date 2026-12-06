@@ -12,6 +12,40 @@ interface ReadingStageProps {
   readonly onChangeMode: (nextMode: ReadingMode) => void;
 }
 
+const PRESENTATION_TABS: ReadonlyArray<{ id: string; modeKey: ReadingMode; label: string }> = [
+  { id: 'tab-editorial', modeKey: 'editorial', label: 'Editorial View' },
+  { id: 'tab-kinetic', modeKey: 'kinetic', label: 'Kinetic Stream' },
+];
+
+function TabButtonItem({
+  id,
+  label,
+  selected,
+  onKeyDown,
+  onSelect,
+}: {
+  readonly id: string;
+  readonly label: string;
+  readonly selected: boolean;
+  readonly onKeyDown: (e: KeyboardEvent<HTMLButtonElement>) => void;
+  readonly onSelect: () => void;
+}) {
+  return (
+    <button
+      id={id}
+      type="button"
+      role="tab"
+      aria-selected={selected}
+      aria-controls="panel-reading-canvas"
+      className={joinClasses(styles.tabButton, selected && styles.tabButtonActive)}
+      onKeyDown={onKeyDown}
+      onClick={onSelect}
+    >
+      {label}
+    </button>
+  );
+}
+
 function ModeTabs({
   mode,
   onChangeMode,
@@ -19,40 +53,52 @@ function ModeTabs({
   readonly mode: ReadingMode;
   readonly onChangeMode: (nextMode: ReadingMode) => void;
 }) {
-  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>): void => {
+  const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>): void => {
     if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
       event.preventDefault();
       onChangeMode(mode === 'editorial' ? 'kinetic' : 'editorial');
     }
   };
-
-  const tabs: ReadonlyArray<{ id: string; modeKey: ReadingMode; label: string }> = [
-    { id: 'tab-editorial', modeKey: 'editorial', label: 'Editorial View' },
-    { id: 'tab-kinetic', modeKey: 'kinetic', label: 'Kinetic Stream' },
-  ];
-
   return (
     <div className={styles.tabList} role="tablist" aria-label="Reading presentation mode">
-      {tabs.map((tab) => {
-        const selected = mode === tab.modeKey;
-        return (
-          <button
-            key={tab.id}
-            id={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={selected}
-            aria-controls="panel-reading-canvas"
-            className={joinClasses(styles.tabButton, selected && styles.tabButtonActive)}
-            onKeyDown={handleTabKeyDown}
-            onClick={() => {
-              onChangeMode(tab.modeKey);
-            }}
-          >
-            {tab.label}
-          </button>
-        );
-      })}
+      {PRESENTATION_TABS.map((tab) => (
+        <TabButtonItem
+          key={tab.id}
+          id={tab.id}
+          label={tab.label}
+          selected={mode === tab.modeKey}
+          onKeyDown={handleKeyDown}
+          onSelect={() => {
+            onChangeMode(tab.modeKey);
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+function StageTabPanel({ mode, text, preferences }: Omit<ReadingStageProps, 'onChangeMode'>) {
+  return (
+    <div
+      id="panel-reading-canvas"
+      role="tabpanel"
+      aria-labelledby={mode === 'editorial' ? 'tab-editorial' : 'tab-kinetic'}
+    >
+      {mode === 'editorial' ? (
+        <EditorialView
+          text={text}
+          anchorHighlight={preferences.anchorHighlight}
+          focusSpotlight={preferences.focusSpotlight}
+        />
+      ) : (
+        <KineticStreamView
+          text={text}
+          wordsPerMinute={preferences.wordsPerMinute}
+          chunkSize={preferences.chunkSize}
+          anchorHighlight={preferences.anchorHighlight}
+          isActive
+        />
+      )}
     </div>
   );
 }
@@ -69,28 +115,7 @@ export function ReadingStage({ mode, text, preferences, onChangeMode }: ReadingS
         </h2>
         <ModeTabs mode={mode} onChangeMode={onChangeMode} />
       </div>
-
-      <div
-        id="panel-reading-canvas"
-        role="tabpanel"
-        aria-labelledby={mode === 'editorial' ? 'tab-editorial' : 'tab-kinetic'}
-      >
-        {mode === 'editorial' ? (
-          <EditorialView
-            text={text}
-            anchorHighlight={preferences.anchorHighlight}
-            focusSpotlight={preferences.focusSpotlight}
-          />
-        ) : (
-          <KineticStreamView
-            text={text}
-            wordsPerMinute={preferences.wordsPerMinute}
-            chunkSize={preferences.chunkSize}
-            anchorHighlight={preferences.anchorHighlight}
-            isActive
-          />
-        )}
-      </div>
+      <StageTabPanel mode={mode} text={text} preferences={preferences} />
     </section>
   );
 }

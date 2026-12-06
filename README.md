@@ -10,7 +10,7 @@ Static walls of text force every reader into a single visual cadence. AuraRead S
 - **Saccade Anchor Highlighting & Focus Spotlight**: Safely bolds word-stem fixation anchors in React JSX (zero HTML string injection) and lets readers isolate one paragraph at a time with full keyboard navigation.
 - **Kinetic Focus Stream**: Guided word-chunk pacing (120–450 WPM, 1–3 words per beat) with Play/Pause, Step Back/Forward, Reset, progress bar, and automatic `prefers-reduced-motion` awareness.
 - **On-Device Comprehension & Rhythm Insights**: Lazy-loaded drawer computing Flesch Reading Ease, sentence rhythm, key domain concepts, extracted takeaways, and an interactive cloze self-check quiz completely offline with zero external APIs.
-- **Procedural Web Audio Soundscapes**: Synthesizes *Soft Pink Rain*, *Calm 40Hz Focus*, and *Warm Ambient Hum* locally in the browser (muted by default, with graceful fallback if `AudioContext` is unavailable).
+- **Procedural Web Audio & On-Device Voice Read-Aloud**: Synthesizes *Soft Pink Rain*, *Calm 40Hz Focus*, and *Warm Ambient Hum* locally in Web Audio (muted by default) plus browser-native Web Speech read-aloud narration with zero external audio streams.
 - **Safe Document & Profile Portability**: Import `.txt` / `.md` documents (validated extension and 250 KB limit) and export/import portable JSON sensory profiles protected by strict allow-list validation.
 
 ## Tech Stack
@@ -107,10 +107,10 @@ auraread-studio/
 | Judging Criterion | Implementation in AuraRead Studio |
 | --- | --- |
 | **1. Problem Statement Alignment** | Delivers an original, multimodal "Next-Gen Digital Experience" (`HeroBanner`, `SensoryControlPanel`, `KineticStreamView`, `InsightsDrawer`, `SoundscapePanel`) running 100% offline in the browser. |
-| **2. Code Quality** | Strict TypeScript (`noImplicitAny`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`), ESLint (`strictTypeChecked`, `jsx-a11y/strict`, `complexity <= 10`, `max-lines <= 180`), Prettier (`0` errors/warnings), JSDoc on exports, `ErrorBoundary`, and conventional git history. |
+| **2. Code Quality** | Strict TypeScript (`noImplicitAny`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`), ESLint (`strictTypeChecked`, `jsx-a11y/strict`, `complexity <= 10`, `max-lines <= 180`, `max-lines-per-function <= 30`), Prettier (`0` errors/warnings), JSDoc on exports, `ErrorBoundary`, and conventional git history. |
 | **3. Security** | Strict `netlify.toml` CSP (`script-src 'self'`, `style-src 'self'`), zero `innerHTML`/`eval`, allow-listed JSON preset parser, sanitized file/text inputs, and `0` `npm audit` vulnerabilities. |
 | **4. Efficiency** | Minimal dependencies (only `react` + `react-dom`), lazy-loaded `InsightsDrawer` chunk, CSS custom properties for instant zero-re-render theme updates, and Lighthouse Performance `100`. |
-| **5. Testing** | 39 Vitest + React Testing Library + `axe-core` tests across 13 suites covering unit edge cases, hook branches, error recovery, and user flows (`96.52%` statements / `87.74%` branches / `98.67%` functions / `96.41%` lines). |
+| **5. Testing** | 41 Vitest + React Testing Library + `axe-core` tests across 13 suites covering unit edge cases, hook branches, error recovery, and user flows (`97.39%` statements / `89.38%` branches / `98.60%` functions / `97.31%` lines). |
 | **6. Accessibility** | WCAG 2.2 AA compliance verified by `axe-core` (0 violations) and Lighthouse Accessibility `100`, with skip links, focus trapping, `aria-live` announcements, `prefers-reduced-motion`, and 44 px+ targets. |
 
 ## License

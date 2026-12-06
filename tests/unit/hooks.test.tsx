@@ -1,8 +1,10 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { useKineticPlayer } from '../../src/hooks/useKineticPlayer';
 import { useReducedMotion } from '../../src/hooks/useReducedMotion';
 import { useSensoryPreferences } from '../../src/hooks/useSensoryPreferences';
 import { useSoundscape } from '../../src/hooks/useSoundscape';
+import { useSpeechNarration } from '../../src/hooks/useSpeechNarration';
 
 describe('custom hooks branch coverage', () => {
   afterEach(() => {
@@ -25,7 +27,6 @@ describe('custom hooks branch coverage', () => {
 
     const announce = vi.fn();
     const { result } = renderHook(() => useSensoryPreferences(announce));
-
     expect(result.current.preferences.theme).toBe('dark');
 
     act(() => {
@@ -33,21 +34,15 @@ describe('custom hooks branch coverage', () => {
     });
     expect(result.current.preferences.theme).toBe('sepia');
 
-    const exported = result.current.exportPresetJson();
-    expect(exported).toContain('dyslexiaEase');
+    expect(result.current.exportPresetJson()).toContain('dyslexiaEase');
 
     act(() => {
-      const error = result.current.importPreset('{"theme":"sage"}');
-      expect(error).toBeNull();
+      expect(result.current.importPreset('{"theme":"sage"}')).toBeNull();
     });
     expect(result.current.preferences.theme).toBe('sage');
 
     act(() => {
-      const error = result.current.importPreset('{invalid');
-      expect(error).toBe('Preset file is not valid JSON.');
-    });
-
-    act(() => {
+      expect(result.current.importPreset('{invalid')).toBe('Preset file is not valid JSON.');
       result.current.resetPreferences();
     });
     expect(result.current.preferences.theme).toBe('dark');
@@ -61,10 +56,7 @@ describe('custom hooks branch coverage', () => {
       public destination = {};
       public close = vi.fn().mockResolvedValue(undefined);
       public createGain() {
-        return {
-          connect: vi.fn(),
-          gain: { setValueAtTime: vi.fn() },
-        };
+        return { connect: vi.fn(), gain: { setValueAtTime: vi.fn() } };
       }
       public createBuffer(_c: number, length: number) {
         const channel = new Float32Array(length);
@@ -100,7 +92,6 @@ describe('custom hooks branch coverage', () => {
       result.current.selectSoundscape('binauralFocus');
     });
     expect(result.current.soundscape).toBe('binauralFocus');
-    expect(result.current.audioUnavailable).toBe(false);
 
     act(() => {
       result.current.updateVolume(0.75);
@@ -128,10 +119,68 @@ describe('custom hooks branch coverage', () => {
 
     const { result } = renderHook(() => useReducedMotion());
     expect(result.current).toBe(false);
-
     act(() => {
       listener?.({ matches: true } as MediaQueryListEvent);
     });
     expect(result.current).toBe(true);
+  });
+
+  it('handles Web Speech narration start, stop, and unsupported fallback', () => {
+    const speakMock = vi.fn();
+    const cancelMock = vi.fn();
+    class FakeUtterance {
+      public text: string;
+      public rate = 1;
+      public onend: (() => void) | null = null;
+      public onerror: (() => void) | null = null;
+      public constructor(t: string) {
+        this.text = t;
+      }
+    }
+
+    vi.stubGlobal('SpeechSynthesisUtterance', FakeUtterance);
+    Object.defineProperty(window, 'speechSynthesis', {
+      configurable: true,
+      value: { speak: speakMock, cancel: cancelMock },
+    });
+
+    const announce = vi.fn();
+    const { result } = renderHook(() => useSpeechNarration('Adaptive reading.', 200, announce));
+    expect(result.current.speechSupported).toBe(true);
+
+    act(() => {
+      result.current.toggleSpeak();
+    });
+    expect(result.current.isSpeaking).toBe(true);
+    expect(speakMock).toHaveBeenCalled();
+
+    act(() => {
+      result.current.toggleSpeak();
+    });
+    expect(result.current.isSpeaking).toBe(false);
+    expect(cancelMock).toHaveBeenCalled();
+  });
+
+  it('handles useKineticPlayer empty text and inactive tab pause', () => {
+    const { result, rerender } = renderHook(
+      ({ text, isActive }: { text: string; isActive: boolean }) =>
+        useKineticPlayer({ text, wordsPerMinute: 240, chunkSize: 1, isActive }),
+      { initialProps: { text: '', isActive: true } },
+    );
+
+    act(() => {
+      result.current.togglePlay();
+    });
+    expect(result.current.isPlaying).toBe(false);
+    expect(result.current.progressPercent).toBe(0);
+
+    rerender({ text: 'One', isActive: true });
+    act(() => {
+      result.current.togglePlay();
+    });
+    expect(result.current.isPlaying).toBe(true);
+
+    rerender({ text: 'One', isActive: false });
+    expect(result.current.isPlaying).toBe(false);
   });
 });

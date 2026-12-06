@@ -15,92 +15,107 @@ interface PresetPortabilityBarProps {
   readonly onAnnounce: (message: string) => void;
 }
 
+function triggerJsonDownload(json: string, profileId: SensoryProfileId): void {
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${sanitizeFileName(profileId)}-profile.json`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+async function processPresetFile(
+  file: File,
+  onImportJson: (raw: string) => string | null,
+): Promise<string | null> {
+  if (file.size > VALIDATION_LIMITS.MAX_PRESET_JSON_BYTES) {
+    return 'Preset JSON exceeds 16 KB limit.';
+  }
+  try {
+    return onImportJson(await file.text());
+  } catch {
+    return 'Unable to read preset file.';
+  }
+}
+
+function PortabilityButtons(props: {
+  readonly onExport: () => void;
+  readonly onTriggerImport: () => void;
+  readonly onReset: () => void;
+}) {
+  return (
+    <div className={styles.portabilityRow}>
+      <button type="button" className={styles.actionButton} onClick={props.onExport}>
+        Export Preset JSON
+      </button>
+      <button type="button" className={styles.actionButton} onClick={props.onTriggerImport}>
+        Import Preset JSON
+      </button>
+      <button type="button" className={styles.actionButton} onClick={props.onReset}>
+        Reset Defaults
+      </button>
+    </div>
+  );
+}
+
+function usePortabilityActions(props: PresetPortabilityBarProps) {
+  const ref = useRef<HTMLInputElement | null>(null);
+  const onFile = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (file) {
+      void processPresetFile(file, props.onImportJson).then(props.onSetImportError);
+    }
+  };
+  const onExport = () => {
+    triggerJsonDownload(props.onExportJson(), props.profileId);
+    props.onAnnounce('Exported sensory profile JSON.');
+  };
+  const onReset = () => {
+    props.onSetImportError(null);
+    props.onReset();
+  };
+  return { ref, onFile, onExport, onReset };
+}
+
+function PresetFileInput({
+  inputRef,
+  onChange,
+}: {
+  readonly inputRef: React.RefObject<HTMLInputElement | null>;
+  readonly onChange: (e: ChangeEvent<HTMLInputElement>) => void;
+}) {
+  return (
+    <input
+      ref={inputRef}
+      type="file"
+      accept=".json,application/json"
+      className={styles.hiddenInput}
+      aria-label="Import sensory profile JSON"
+      onChange={onChange}
+    />
+  );
+}
+
 /**
  * Actions to export, validate-import, or reset portable JSON sensory profiles.
  */
-export function PresetPortabilityBar({
-  profileId,
-  importError,
-  onSetImportError,
-  onReset,
-  onExportJson,
-  onImportJson,
-  onAnnounce,
-}: PresetPortabilityBarProps) {
-  const importInputRef = useRef<HTMLInputElement | null>(null);
-
-  const handleExport = (): void => {
-    const json = onExportJson();
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${sanitizeFileName(profileId)}-profile.json`;
-    link.click();
-    URL.revokeObjectURL(url);
-    onAnnounce('Exported sensory profile JSON.');
-  };
-
-  const handleImportFile = async (event: ChangeEvent<HTMLInputElement>): Promise<void> => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) {
-      return;
-    }
-    if (file.size > VALIDATION_LIMITS.MAX_PRESET_JSON_BYTES) {
-      onSetImportError('Preset JSON exceeds 16 KB limit.');
-      return;
-    }
-    try {
-      const content = await file.text();
-      onSetImportError(onImportJson(content));
-    } catch {
-      onSetImportError('Unable to read preset file.');
-    }
-  };
-
+export function PresetPortabilityBar(props: PresetPortabilityBarProps) {
+  const { ref, onFile, onExport, onReset } = usePortabilityActions(props);
   return (
     <>
-      {importError ? (
+      {props.importError ? (
         <p className={styles.errorText} role="alert">
-          {importError}
+          {props.importError}
         </p>
       ) : null}
-
-      <div className={styles.portabilityRow}>
-        <button type="button" className={styles.actionButton} onClick={handleExport}>
-          Export Preset JSON
-        </button>
-        <button
-          type="button"
-          className={styles.actionButton}
-          onClick={() => {
-            importInputRef.current?.click();
-          }}
-        >
-          Import Preset JSON
-        </button>
-        <input
-          ref={importInputRef}
-          type="file"
-          accept=".json,application/json"
-          className={styles.hiddenInput}
-          aria-label="Import sensory profile JSON"
-          onChange={(event) => {
-            void handleImportFile(event);
-          }}
-        />
-        <button
-          type="button"
-          className={styles.actionButton}
-          onClick={() => {
-            onSetImportError(null);
-            onReset();
-          }}
-        >
-          Reset Defaults
-        </button>
-      </div>
+      <PortabilityButtons
+        onExport={onExport}
+        onTriggerImport={() => ref.current?.click()}
+        onReset={onReset}
+      />
+      <PresetFileInput inputRef={ref} onChange={onFile} />
     </>
   );
 }

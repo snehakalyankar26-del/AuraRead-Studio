@@ -14,34 +14,26 @@ interface RangeControlProps {
 /**
  * Reusable labelled range slider with live numeric readout.
  */
-export function RangeControl({
-  label,
-  valueDisplay,
-  value,
-  min,
-  max,
-  step,
-  onChange,
-}: RangeControlProps) {
+export function RangeControl(props: RangeControlProps) {
   const inputId = useId();
   return (
     <div className={styles.sliderGroup}>
       <div className={styles.sliderHeader}>
         <label className={styles.label} htmlFor={inputId}>
-          {label}
+          {props.label}
         </label>
-        <span className={styles.readout}>{valueDisplay}</span>
+        <span className={styles.readout}>{props.valueDisplay}</span>
       </div>
       <input
         id={inputId}
         className={styles.rangeInput}
         type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={(event) => {
-          onChange(Number(event.target.value));
+        min={props.min}
+        max={props.max}
+        step={props.step}
+        value={props.value}
+        onChange={(e) => {
+          props.onChange(Number(e.target.value));
         }}
       />
     </div>

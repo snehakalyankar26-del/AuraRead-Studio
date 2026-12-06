@@ -27,11 +27,80 @@ function usePlaybackTimer(
   }, [chunkSize, isPlaying, onAdvance, totalWords, wordsPerMinute]);
 }
 
-function computeProgress(cursor: number, chunk: number, total: number): number {
-  if (total === 0) {
-    return 0;
-  }
-  return Math.min(100, Math.round(((cursor + chunk) / total) * 100));
+function useResetOnTextOrInactive(
+  text: string,
+  isActive: boolean,
+  setCursorIndex: (value: number) => void,
+  setIsPlaying: (value: boolean) => void,
+): void {
+  useEffect(() => {
+    setCursorIndex(0);
+    setIsPlaying(false);
+  }, [setCursorIndex, setIsPlaying, text]);
+  useEffect(() => {
+    if (!isActive) {
+      setIsPlaying(false);
+    }
+  }, [isActive, setIsPlaying]);
+}
+
+function useStepActions(
+  totalWords: number,
+  chunkSize: number,
+  setCursor: (updater: number | ((prev: number) => number)) => void,
+  setPlaying: (value: boolean) => void,
+) {
+  const stepForward = useCallback(() => {
+    setPlaying(false);
+    setCursor((prev) => Math.min(Math.max(0, totalWords - 1), prev + chunkSize));
+  }, [chunkSize, setCursor, setPlaying, totalWords]);
+  const stepBackward = useCallback(() => {
+    setPlaying(false);
+    setCursor((prev) => Math.max(0, prev - chunkSize));
+  }, [chunkSize, setCursor, setPlaying]);
+  const reset = useCallback(() => {
+    setPlaying(false);
+    setCursor(0);
+  }, [setCursor, setPlaying]);
+  return { stepForward, stepBackward, reset };
+}
+
+function useTogglePlay(
+  totalWords: number,
+  cursor: number,
+  chunkSize: number,
+  setCursor: (value: number) => void,
+  setPlaying: (updater: (prev: boolean) => boolean) => void,
+) {
+  return useCallback(() => {
+    if (totalWords === 0) {
+      return;
+    }
+    setPlaying((prev) => {
+      if (!prev && cursor + chunkSize >= totalWords) {
+        setCursor(0);
+      }
+      return !prev;
+    });
+  }, [chunkSize, cursor, setCursor, setPlaying, totalWords]);
+}
+
+function useAdvanceBeat(
+  chunkSize: number,
+  totalWords: number,
+  setCursorIndex: (updater: (prev: number) => number) => void,
+  setIsPlaying: (value: boolean) => void,
+) {
+  return useCallback(() => {
+    setCursorIndex((prev) => {
+      const next = prev + chunkSize;
+      if (next >= totalWords) {
+        setIsPlaying(false);
+        return prev;
+      }
+      return next;
+    });
+  }, [chunkSize, setCursorIndex, setIsPlaying, totalWords]);
 }
 
 /**
@@ -46,70 +115,22 @@ export function useKineticPlayer({
   const words = useMemo(() => splitIntoWords(text), [text]);
   const [cursorIndex, setCursorIndex] = useState<number>(0);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
-
-  const safeChunkSize = Math.max(1, chunkSize);
-  const clampedCursor = words.length === 0 ? 0 : Math.min(cursorIndex, words.length - 1);
-
-  useEffect(() => {
-    setCursorIndex(0);
-    setIsPlaying(false);
-  }, [text]);
-
-  useEffect(() => {
-    if (!isActive && isPlaying) {
-      setIsPlaying(false);
-    }
-  }, [isActive, isPlaying]);
-
-  const advanceBeat = useCallback(() => {
-    setCursorIndex((previous) => {
-      const next = previous + safeChunkSize;
-      if (next >= words.length) {
-        setIsPlaying(false);
-        return previous;
-      }
-      return next;
-    });
-  }, [safeChunkSize, words.length]);
-
-  usePlaybackTimer(isPlaying, wordsPerMinute, safeChunkSize, words.length, advanceBeat);
-
-  const togglePlay = useCallback(() => {
-    if (words.length === 0) {
-      return;
-    }
-    setIsPlaying((previous) => {
-      if (!previous && clampedCursor + safeChunkSize >= words.length) {
-        setCursorIndex(0);
-      }
-      return !previous;
-    });
-  }, [clampedCursor, safeChunkSize, words.length]);
-
-  const stepForward = useCallback(() => {
-    setIsPlaying(false);
-    setCursorIndex((prev) => Math.min(Math.max(0, words.length - 1), prev + safeChunkSize));
-  }, [safeChunkSize, words.length]);
-
-  const stepBackward = useCallback(() => {
-    setIsPlaying(false);
-    setCursorIndex((prev) => Math.max(0, prev - safeChunkSize));
-  }, [safeChunkSize]);
-
-  const reset = useCallback(() => {
-    setIsPlaying(false);
-    setCursorIndex(0);
-  }, []);
-
+  const safeChunk = Math.max(1, chunkSize);
+  const cursor = words.length === 0 ? 0 : Math.min(cursorIndex, words.length - 1);
+  useResetOnTextOrInactive(text, isActive, setCursorIndex, setIsPlaying);
+  const advance = useAdvanceBeat(safeChunk, words.length, setCursorIndex, setIsPlaying);
+  usePlaybackTimer(isPlaying, wordsPerMinute, safeChunk, words.length, advance);
+  const togglePlay = useTogglePlay(words.length, cursor, safeChunk, setCursorIndex, setIsPlaying);
+  const steps = useStepActions(words.length, safeChunk, setCursorIndex, setIsPlaying);
+  const progressPercent =
+    words.length === 0 ? 0 : Math.min(100, Math.round(((cursor + safeChunk) / words.length) * 100));
   return {
     totalWords: words.length,
-    cursorIndex: clampedCursor,
-    currentChunk: words.slice(clampedCursor, clampedCursor + safeChunkSize).join(' '),
-    progressPercent: computeProgress(clampedCursor, safeChunkSize, words.length),
+    cursorIndex: cursor,
+    currentChunk: words.slice(cursor, cursor + safeChunk).join(' '),
+    progressPercent,
     isPlaying,
     togglePlay,
-    stepForward,
-    stepBackward,
-    reset,
+    ...steps,
   };
 }

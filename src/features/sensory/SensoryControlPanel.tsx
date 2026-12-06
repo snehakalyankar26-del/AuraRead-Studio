@@ -18,57 +18,57 @@ interface SensoryControlPanelProps {
   readonly onAnnounce: (message: string) => void;
 }
 
+function DeckControls(props: SensoryControlPanelProps & { readonly onClearError: () => void }) {
+  const { preferences, onUpdatePreference } = props;
+  return (
+    <>
+      <ProfileGrid
+        activeProfileId={preferences.profileId}
+        onSelectProfile={(id) => {
+          props.onClearError();
+          props.onApplyPreset(id);
+        }}
+      />
+      <SurfaceAndFontSelects
+        theme={preferences.theme}
+        fontFamily={preferences.fontFamily}
+        onChangeTheme={(t) => {
+          onUpdatePreference('theme', t);
+        }}
+        onChangeFont={(f) => {
+          onUpdatePreference('fontFamily', f);
+        }}
+      />
+      <TypographySliders preferences={preferences} onUpdatePreference={onUpdatePreference} />
+      <FeatureToggles preferences={preferences} onToggle={onUpdatePreference} />
+    </>
+  );
+}
+
 /**
  * Interactive control deck for neuro-inclusive sensory profiles, typography, and portability.
  */
-export function SensoryControlPanel({
-  preferences,
-  onApplyPreset,
-  onUpdatePreference,
-  onReset,
-  onExportJson,
-  onImportJson,
-  onAnnounce,
-}: SensoryControlPanelProps) {
+export function SensoryControlPanel(props: SensoryControlPanelProps) {
   const [importError, setImportError] = useState<string | null>(null);
-
   return (
     <section className={styles.panel} aria-labelledby="sensory-panel-heading">
       <h2 id="sensory-panel-heading" className={styles.heading}>
         Sensory &amp; Typography Studio
       </h2>
-
-      <ProfileGrid
-        activeProfileId={preferences.profileId}
-        onSelectProfile={(presetId) => {
+      <DeckControls
+        {...props}
+        onClearError={() => {
           setImportError(null);
-          onApplyPreset(presetId);
         }}
       />
-
-      <SurfaceAndFontSelects
-        theme={preferences.theme}
-        fontFamily={preferences.fontFamily}
-        onChangeTheme={(theme) => {
-          onUpdatePreference('theme', theme);
-        }}
-        onChangeFont={(font) => {
-          onUpdatePreference('fontFamily', font);
-        }}
-      />
-
-      <TypographySliders preferences={preferences} onUpdatePreference={onUpdatePreference} />
-
-      <FeatureToggles preferences={preferences} onToggle={onUpdatePreference} />
-
       <PresetPortabilityBar
-        profileId={preferences.profileId}
+        profileId={props.preferences.profileId}
         importError={importError}
         onSetImportError={setImportError}
-        onReset={onReset}
-        onExportJson={onExportJson}
-        onImportJson={onImportJson}
-        onAnnounce={onAnnounce}
+        onReset={props.onReset}
+        onExportJson={props.onExportJson}
+        onImportJson={props.onImportJson}
+        onAnnounce={props.onAnnounce}
       />
     </section>
   );

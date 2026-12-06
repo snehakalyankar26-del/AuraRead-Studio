@@ -29,28 +29,34 @@ export function RhythmStatsSection({ analysis }: { readonly analysis: Readabilit
   );
 }
 
+function ConceptsList({ keyTerms }: { readonly keyTerms: readonly string[] }) {
+  return (
+    <section className={styles.section} aria-labelledby="concepts-heading">
+      <h3 id="concepts-heading" className={styles.sectionTitle}>
+        Key Concepts
+      </h3>
+      {keyTerms.length > 0 ? (
+        <ul className={styles.chipList}>
+          {keyTerms.map((term) => (
+            <li key={term} className={styles.chip}>
+              {term}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className={styles.takeawayList}>Add a longer passage to extract salient concepts.</p>
+      )}
+    </section>
+  );
+}
+
 /**
  * Displays extracted key concepts and top representative takeaways.
  */
 export function ConceptsAndTakeaways({ analysis }: { readonly analysis: ReadabilityAnalysis }) {
   return (
     <>
-      <section className={styles.section} aria-labelledby="concepts-heading">
-        <h3 id="concepts-heading" className={styles.sectionTitle}>
-          Key Concepts
-        </h3>
-        {analysis.keyTerms.length > 0 ? (
-          <ul className={styles.chipList}>
-            {analysis.keyTerms.map((term) => (
-              <li key={term} className={styles.chip}>
-                {term}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className={styles.takeawayList}>Add a longer passage to extract salient concepts.</p>
-        )}
-      </section>
+      <ConceptsList keyTerms={analysis.keyTerms} />
       <section className={styles.section} aria-labelledby="takeaways-heading">
         <h3 id="takeaways-heading" className={styles.sectionTitle}>
           Extracted Takeaways
@@ -65,10 +71,66 @@ export function ConceptsAndTakeaways({ analysis }: { readonly analysis: Readabil
   );
 }
 
-interface ComprehensionQuizProps {
+function QuizOptions({
+  options,
+  selectedOption,
+  onSelectOption,
+}: {
+  readonly options: readonly string[];
+  readonly selectedOption: number | null;
+  readonly onSelectOption: (index: number) => void;
+}) {
+  return (
+    <div className={styles.optionList}>
+      {options.map((option, index) => (
+        <button
+          key={option}
+          type="button"
+          aria-pressed={selectedOption === index}
+          className={joinClasses(
+            styles.optionButton,
+            selectedOption === index && styles.optionSelected,
+          )}
+          onClick={() => {
+            onSelectOption(index);
+          }}
+        >
+          {option}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function QuizCard({
+  question,
+  selectedOption,
+  onSelectOption,
+}: {
   readonly question: ComprehensionQuestion;
   readonly selectedOption: number | null;
   readonly onSelectOption: (index: number) => void;
+}) {
+  const isCorrect = selectedOption === question.correctIndex;
+  return (
+    <div className={styles.quizBox}>
+      <p className={styles.quizPrompt}>{question.prompt}</p>
+      <QuizOptions
+        options={question.options}
+        selectedOption={selectedOption}
+        onSelectOption={onSelectOption}
+      />
+      {selectedOption !== null ? (
+        <p
+          role="status"
+          aria-live="polite"
+          className={isCorrect ? styles.feedbackCorrect : styles.feedbackIncorrect}
+        >
+          {isCorrect ? `Correct! ${question.explanation}` : `Not quite. ${question.explanation}`}
+        </p>
+      ) : null}
+    </div>
+  );
 }
 
 /**
@@ -78,43 +140,21 @@ export function ComprehensionQuiz({
   question,
   selectedOption,
   onSelectOption,
-}: ComprehensionQuizProps) {
-  const isCorrect = selectedOption === question.correctIndex;
+}: {
+  readonly question: ComprehensionQuestion;
+  readonly selectedOption: number | null;
+  readonly onSelectOption: (index: number) => void;
+}) {
   return (
     <section className={styles.section} aria-labelledby="quiz-heading">
       <h3 id="quiz-heading" className={styles.sectionTitle}>
         Comprehension Self-Check
       </h3>
-      <div className={styles.quizBox}>
-        <p className={styles.quizPrompt}>{question.prompt}</p>
-        <div className={styles.optionList}>
-          {question.options.map((option, index) => (
-            <button
-              key={option}
-              type="button"
-              aria-pressed={selectedOption === index}
-              className={joinClasses(
-                styles.optionButton,
-                selectedOption === index && styles.optionSelected,
-              )}
-              onClick={() => {
-                onSelectOption(index);
-              }}
-            >
-              {option}
-            </button>
-          ))}
-        </div>
-        {selectedOption !== null ? (
-          <p
-            role="status"
-            aria-live="polite"
-            className={isCorrect ? styles.feedbackCorrect : styles.feedbackIncorrect}
-          >
-            {isCorrect ? `Correct! ${question.explanation}` : `Not quite. ${question.explanation}`}
-          </p>
-        ) : null}
-      </div>
+      <QuizCard
+        question={question}
+        selectedOption={selectedOption}
+        onSelectOption={onSelectOption}
+      />
     </section>
   );
 }

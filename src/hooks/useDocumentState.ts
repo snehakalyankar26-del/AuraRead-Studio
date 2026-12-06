@@ -17,17 +17,16 @@ const DEFAULT_PASSAGE = CURATED_PASSAGES[0];
 export function useDocumentState(onAnnounce: (message: string) => void) {
   const fallbackId = DEFAULT_PASSAGE?.id ?? CUSTOM_PASSAGE_ID;
   const fallbackText = DEFAULT_PASSAGE?.content ?? '';
-
   const [activePassageId, setActivePassageId] = useState<string>(() =>
     loadStoredPassageId(fallbackId),
   );
   const [documentText, setDocumentText] = useState<string>(() => loadStoredText(fallbackText));
 
   const selectPassage = useCallback(
-    (passageId: string) => {
-      setActivePassageId(passageId);
-      saveStoredPassageId(passageId);
-      const found = CURATED_PASSAGES.find((item) => item.id === passageId);
+    (id: string) => {
+      setActivePassageId(id);
+      saveStoredPassageId(id);
+      const found = CURATED_PASSAGES.find((item) => item.id === id);
       if (found) {
         setDocumentText(found.content);
         saveStoredText(found.content);

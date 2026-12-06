@@ -2,15 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { SoundscapeEngine } from '../features/audio/SoundscapeEngine';
 import type { SoundscapeType } from '../types/experience';
 
-/**
- * Manages optional local Web Audio ambient soundscapes (muted by default).
- */
-export function useSoundscape(onAnnounce: (message: string) => void) {
+function useSoundscapeEngineLifecycle() {
   const engineRef = useRef<SoundscapeEngine | null>(null);
-  const [soundscape, setSoundscape] = useState<SoundscapeType>('none');
-  const [volume, setVolume] = useState<number>(0.35);
-  const [audioUnavailable, setAudioUnavailable] = useState<boolean>(false);
-
   useEffect(() => {
     const engine = new SoundscapeEngine();
     engineRef.current = engine;
@@ -19,14 +12,28 @@ export function useSoundscape(onAnnounce: (message: string) => void) {
       engineRef.current = null;
     };
   }, []);
+  return engineRef;
+}
+
+function getSoundscapeAnnouncement(nextType: SoundscapeType): string {
+  return nextType === 'none'
+    ? 'Ambient soundscape turned off.'
+    : `Ambient soundscape set to ${nextType}.`;
+}
+
+/**
+ * Manages optional local Web Audio ambient soundscapes (muted by default).
+ */
+export function useSoundscape(onAnnounce: (message: string) => void) {
+  const engineRef = useSoundscapeEngineLifecycle();
+  const [soundscape, setSoundscape] = useState<SoundscapeType>('none');
+  const [volume, setVolume] = useState<number>(0.35);
+  const [audioUnavailable, setAudioUnavailable] = useState<boolean>(false);
 
   const selectSoundscape = useCallback(
     (nextType: SoundscapeType) => {
       const engine = engineRef.current;
-      if (!engine) {
-        return;
-      }
-      if (!engine.start(nextType, volume)) {
+      if (!engine || !engine.start(nextType, volume)) {
         setAudioUnavailable(true);
         setSoundscape('none');
         onAnnounce('Web Audio is unavailable in this browser environment.');
@@ -34,20 +41,19 @@ export function useSoundscape(onAnnounce: (message: string) => void) {
       }
       setAudioUnavailable(false);
       setSoundscape(nextType);
-      const msg =
-        nextType === 'none'
-          ? 'Ambient soundscape turned off.'
-          : `Ambient soundscape set to ${nextType}.`;
-      onAnnounce(msg);
+      onAnnounce(getSoundscapeAnnouncement(nextType));
     },
-    [onAnnounce, volume],
+    [engineRef, onAnnounce, volume],
   );
 
-  const updateVolume = useCallback((nextVolume: number) => {
-    const bounded = Math.min(1, Math.max(0, nextVolume));
-    setVolume(bounded);
-    engineRef.current?.setVolume(bounded);
-  }, []);
+  const updateVolume = useCallback(
+    (nextVolume: number) => {
+      const bounded = Math.min(1, Math.max(0, nextVolume));
+      setVolume(bounded);
+      engineRef.current?.setVolume(bounded);
+    },
+    [engineRef],
+  );
 
   return { soundscape, volume, audioUnavailable, selectSoundscape, updateVolume };
 }

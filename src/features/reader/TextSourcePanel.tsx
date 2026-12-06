@@ -10,18 +10,40 @@ interface TextSourcePanelProps {
   readonly onAnnounce: (message: string) => void;
 }
 
+function useSourceHandlers(
+  onChangeText: (t: string) => void,
+  onAnnounce: (m: string) => void,
+  setImportError: (err: string | null) => void,
+) {
+  const onImported = (t: string, name: string) => {
+    onChangeText(t);
+    onAnnounce(`Loaded text from ${name}.`);
+  };
+  const onChange = (t: string) => {
+    setImportError(null);
+    onChangeText(t);
+  };
+  const onClear = () => {
+    onChange('');
+    onAnnounce('Cleared reading document text.');
+  };
+  return { onImported, onChange, onClear };
+}
+
+function SourceError({ message }: { readonly message: string | null }) {
+  return message ? (
+    <p className={styles.errorBox} role="alert">
+      {message}
+    </p>
+  ) : null;
+}
+
 /**
  * Allows switching curated passages, editing text directly, or safely importing .txt/.md files.
  */
-export function TextSourcePanel({
-  activePassageId,
-  text,
-  onSelectPassage,
-  onChangeText,
-  onAnnounce,
-}: TextSourcePanelProps) {
+export function TextSourcePanel(props: TextSourcePanelProps) {
   const [importError, setImportError] = useState<string | null>(null);
-
+  const h = useSourceHandlers(props.onChangeText, props.onAnnounce, setImportError);
   return (
     <section className={styles.panel} aria-labelledby="source-panel-heading">
       <div className={styles.headerRow}>
@@ -29,35 +51,14 @@ export function TextSourcePanel({
           Reading Source
         </h2>
       </div>
-
       <PassageControls
-        activePassageId={activePassageId}
-        onSelectPassage={onSelectPassage}
+        activePassageId={props.activePassageId}
+        onSelectPassage={props.onSelectPassage}
         onImportError={setImportError}
-        onImportedText={(importedText, fileName) => {
-          onChangeText(importedText);
-          onAnnounce(`Loaded text from ${fileName}.`);
-        }}
+        onImportedText={h.onImported}
       />
-
-      {importError ? (
-        <p className={styles.errorBox} role="alert">
-          {importError}
-        </p>
-      ) : null}
-
-      <DocumentTextarea
-        text={text}
-        onChangeText={(nextText) => {
-          setImportError(null);
-          onChangeText(nextText);
-        }}
-        onClear={() => {
-          setImportError(null);
-          onChangeText('');
-          onAnnounce('Cleared reading document text.');
-        }}
-      />
+      <SourceError message={importError} />
+      <DocumentTextarea text={props.text} onChangeText={h.onChange} onClear={h.onClear} />
     </section>
   );
 }

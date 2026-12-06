@@ -25,13 +25,7 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function clampNumber(
-  raw: unknown,
-  min: number,
-  max: number,
-  fallback: number,
-  decimals = 0,
-): number {
+function clamp(raw: unknown, min: number, max: number, fallback: number, decimals = 0): number {
   if (typeof raw !== 'number' || !Number.isFinite(raw)) {
     return fallback;
   }
@@ -48,56 +42,29 @@ function pickBoolean(raw: unknown, fallback: boolean): boolean {
   return typeof raw === 'boolean' ? raw : fallback;
 }
 
-function normalizeTypographyBounds(
-  candidate: Record<string, unknown>,
-  fallback: SensoryPreferences,
-) {
+function normalizeTypography(raw: Record<string, unknown>, fb: SensoryPreferences) {
+  const L = VALIDATION_LIMITS;
   return {
-    fontSizePx: clampNumber(
-      candidate['fontSizePx'],
-      VALIDATION_LIMITS.MIN_FONT_SIZE_PX,
-      VALIDATION_LIMITS.MAX_FONT_SIZE_PX,
-      fallback.fontSizePx,
-    ),
-    lineHeight: clampNumber(
-      candidate['lineHeight'],
-      VALIDATION_LIMITS.MIN_LINE_HEIGHT,
-      VALIDATION_LIMITS.MAX_LINE_HEIGHT,
-      fallback.lineHeight,
+    fontSizePx: clamp(raw['fontSizePx'], L.MIN_FONT_SIZE_PX, L.MAX_FONT_SIZE_PX, fb.fontSizePx),
+    lineHeight: clamp(raw['lineHeight'], L.MIN_LINE_HEIGHT, L.MAX_LINE_HEIGHT, fb.lineHeight, 2),
+    letterSpacingEm: clamp(
+      raw['letterSpacingEm'],
+      L.MIN_LETTER_SPACING_EM,
+      L.MAX_LETTER_SPACING_EM,
+      fb.letterSpacingEm,
       2,
     ),
-    letterSpacingEm: clampNumber(
-      candidate['letterSpacingEm'],
-      VALIDATION_LIMITS.MIN_LETTER_SPACING_EM,
-      VALIDATION_LIMITS.MAX_LETTER_SPACING_EM,
-      fallback.letterSpacingEm,
-      2,
-    ),
-    measureCh: clampNumber(
-      candidate['measureCh'],
-      VALIDATION_LIMITS.MIN_MEASURE_CH,
-      VALIDATION_LIMITS.MAX_MEASURE_CH,
-      fallback.measureCh,
-    ),
+    measureCh: clamp(raw['measureCh'], L.MIN_MEASURE_CH, L.MAX_MEASURE_CH, fb.measureCh),
   };
 }
 
-function normalizePacingAndFlags(candidate: Record<string, unknown>, fallback: SensoryPreferences) {
+function normalizePacing(raw: Record<string, unknown>, fb: SensoryPreferences) {
+  const L = VALIDATION_LIMITS;
   return {
-    anchorHighlight: pickBoolean(candidate['anchorHighlight'], fallback.anchorHighlight),
-    focusSpotlight: pickBoolean(candidate['focusSpotlight'], fallback.focusSpotlight),
-    wordsPerMinute: clampNumber(
-      candidate['wordsPerMinute'],
-      VALIDATION_LIMITS.MIN_WPM,
-      VALIDATION_LIMITS.MAX_WPM,
-      fallback.wordsPerMinute,
-    ),
-    chunkSize: clampNumber(
-      candidate['chunkSize'],
-      VALIDATION_LIMITS.MIN_CHUNK_SIZE,
-      VALIDATION_LIMITS.MAX_CHUNK_SIZE,
-      fallback.chunkSize,
-    ),
+    anchorHighlight: pickBoolean(raw['anchorHighlight'], fb.anchorHighlight),
+    focusSpotlight: pickBoolean(raw['focusSpotlight'], fb.focusSpotlight),
+    wordsPerMinute: clamp(raw['wordsPerMinute'], L.MIN_WPM, L.MAX_WPM, fb.wordsPerMinute),
+    chunkSize: clamp(raw['chunkSize'], L.MIN_CHUNK_SIZE, L.MAX_CHUNK_SIZE, fb.chunkSize),
   };
 }
 
@@ -115,8 +82,8 @@ export function validateSensoryPreferences(
     profileId: pickEnum(candidate['profileId'], VALID_PROFILES, fallback.profileId),
     theme: pickEnum(candidate['theme'], VALID_THEMES, fallback.theme),
     fontFamily: pickEnum(candidate['fontFamily'], VALID_FONTS, fallback.fontFamily),
-    ...normalizeTypographyBounds(candidate, fallback),
-    ...normalizePacingAndFlags(candidate, fallback),
+    ...normalizeTypography(candidate, fallback),
+    ...normalizePacing(candidate, fallback),
   };
   return { value: normalized, isValid: true, errorMessage: null };
 }
@@ -138,10 +105,9 @@ function parseJsonRecord(rawJson: string): {
   }
   try {
     const parsed: unknown = JSON.parse(rawJson);
-    if (!isPlainRecord(parsed)) {
-      return { record: null, error: 'Preset file must contain a JSON object.' };
-    }
-    return { record: parsed, error: null };
+    return isPlainRecord(parsed)
+      ? { record: parsed, error: null }
+      : { record: null, error: 'Preset file must contain a JSON object.' };
   } catch {
     return { record: null, error: 'Preset file is not valid JSON.' };
   }

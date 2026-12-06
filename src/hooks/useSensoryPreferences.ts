@@ -22,8 +22,38 @@ function applyCssTokens(preferences: SensoryPreferences): void {
 }
 
 function buildInitialPreferences(): SensoryPreferences {
-  const defaults = createDefaultPreferences(detectSystemDarkPreference());
-  return loadStoredPreferences(defaults);
+  return loadStoredPreferences(createDefaultPreferences(detectSystemDarkPreference()));
+}
+
+function usePreferenceMutators(
+  setPreferences: (
+    updater: SensoryPreferences | ((prev: SensoryPreferences) => SensoryPreferences),
+  ) => void,
+  onAnnounce: (message: string) => void,
+) {
+  const applyPreset = useCallback(
+    (presetId: Exclude<SensoryProfileId, 'custom'>) => {
+      const preset = SENSORY_PRESETS.find((item) => item.id === presetId);
+      if (!preset) {
+        return;
+      }
+      setPreferences({ ...preset.preferences });
+      onAnnounce(`Applied ${preset.label} sensory profile.`);
+    },
+    [onAnnounce, setPreferences],
+  );
+
+  const updatePreference = useCallback(
+    <K extends keyof Omit<SensoryPreferences, 'profileId'>>(
+      key: K,
+      value: SensoryPreferences[K],
+    ) => {
+      setPreferences((prev) => ({ ...prev, profileId: 'custom', [key]: value }));
+    },
+    [setPreferences],
+  );
+
+  return { applyPreset, updatePreference };
 }
 
 /**
@@ -37,27 +67,7 @@ export function useSensoryPreferences(onAnnounce: (message: string) => void) {
     saveStoredPreferences(preferences);
   }, [preferences]);
 
-  const applyPreset = useCallback(
-    (presetId: Exclude<SensoryProfileId, 'custom'>) => {
-      const preset = SENSORY_PRESETS.find((item) => item.id === presetId);
-      if (!preset) {
-        return;
-      }
-      setPreferences({ ...preset.preferences });
-      onAnnounce(`Applied ${preset.label} sensory profile.`);
-    },
-    [onAnnounce],
-  );
-
-  const updatePreference = useCallback(
-    <K extends keyof Omit<SensoryPreferences, 'profileId'>>(
-      key: K,
-      value: SensoryPreferences[K],
-    ) => {
-      setPreferences((prev) => ({ ...prev, profileId: 'custom', [key]: value }));
-    },
-    [],
-  );
+  const mutators = usePreferenceMutators(setPreferences, onAnnounce);
 
   const resetPreferences = useCallback(() => {
     setPreferences(createDefaultPreferences(detectSystemDarkPreference()));
@@ -80,12 +90,5 @@ export function useSensoryPreferences(onAnnounce: (message: string) => void) {
 
   const exportPresetJson = useCallback(() => serializePreferences(preferences), [preferences]);
 
-  return {
-    preferences,
-    applyPreset,
-    updatePreference,
-    resetPreferences,
-    importPreset,
-    exportPresetJson,
-  };
+  return { preferences, ...mutators, resetPreferences, importPreset, exportPresetJson };
 }

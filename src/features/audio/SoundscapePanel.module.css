@@ -65,6 +65,22 @@
   accent-color: var(--accent);
 }
 
+.voiceButton {
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-elevated);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.voiceButtonActive {
+  background-color: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+
 .notice {
   margin: 0;
   font-size: 0.8125rem;

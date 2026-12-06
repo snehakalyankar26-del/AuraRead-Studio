@@ -20,56 +20,93 @@ function ParagraphContent({
   if (!anchorHighlight) {
     return <>{paragraph}</>;
   }
-  const segments = segmentParagraphWords(paragraph);
   return (
     <>
-      {segments.map((segment, index) => (
-        <Fragment key={`${String(index)}-${segment.prefix}`}>
-          <strong className={styles.anchorPrefix}>{segment.prefix}</strong>
-          {segment.suffix}
-          {segment.trailingSpace}
+      {segmentParagraphWords(paragraph).map((seg, index) => (
+        <Fragment key={`${String(index)}-${seg.prefix}`}>
+          <strong className={styles.anchorPrefix}>{seg.prefix}</strong>
+          {seg.suffix}
+          {seg.trailingSpace}
         </Fragment>
       ))}
     </>
   );
 }
 
-function SpotlightToolbar({
-  activeIndex,
-  total,
-  onPrev,
-  onNext,
+function SpotlightBtn({
+  label,
+  disabled,
+  onClick,
 }: {
+  readonly label: string;
+  readonly disabled: boolean;
+  readonly onClick: () => void;
+}) {
+  return (
+    <button type="button" className={styles.navButton} disabled={disabled} onClick={onClick}>
+      {label}
+    </button>
+  );
+}
+
+function SpotlightToolbar(props: {
   readonly activeIndex: number;
   readonly total: number;
   readonly onPrev: () => void;
   readonly onNext: () => void;
 }) {
+  const { activeIndex, total, onPrev, onNext } = props;
   return (
     <div className={styles.spotlightBar}>
       <span className={styles.spotlightInfo}>
         Spotlight on paragraph {activeIndex + 1} of {total}
       </span>
       <div className={styles.spotlightButtons}>
-        <button
-          type="button"
-          className={styles.navButton}
-          disabled={activeIndex === 0}
-          onClick={onPrev}
-        >
-          Previous Paragraph
-        </button>
-        <button
-          type="button"
-          className={styles.navButton}
-          disabled={activeIndex >= total - 1}
-          onClick={onNext}
-        >
-          Next Paragraph
-        </button>
+        <SpotlightBtn label="Previous Paragraph" disabled={activeIndex === 0} onClick={onPrev} />
+        <SpotlightBtn label="Next Paragraph" disabled={activeIndex >= total - 1} onClick={onNext} />
       </div>
     </div>
   );
+}
+
+function EditorialParagraphList(props: {
+  readonly paragraphs: readonly string[];
+  readonly activeIndex: number;
+  readonly focusSpotlight: boolean;
+  readonly anchorHighlight: boolean;
+}) {
+  const { paragraphs, activeIndex, focusSpotlight, anchorHighlight } = props;
+  return (
+    <article className={styles.canvas} aria-label="Formatted reading passage">
+      {paragraphs.map((paragraph, index) => {
+        const cls = joinClasses(
+          styles.paragraph,
+          focusSpotlight && index === activeIndex && styles.paragraphActive,
+          focusSpotlight && index !== activeIndex && styles.paragraphDimmed,
+        );
+        return (
+          <p key={`${String(index)}-${paragraph.slice(0, 18)}`} className={cls}>
+            <ParagraphContent paragraph={paragraph} anchorHighlight={anchorHighlight} />
+          </p>
+        );
+      })}
+    </article>
+  );
+}
+
+function useParagraphSpotlight(text: string, paragraphCount: number) {
+  const [focusedIndex, setFocusedIndex] = useState<number>(0);
+  useEffect(() => {
+    setFocusedIndex(0);
+  }, [text]);
+  const activeIndex = paragraphCount === 0 ? 0 : Math.min(focusedIndex, paragraphCount - 1);
+  const prev = () => {
+    setFocusedIndex((p) => Math.max(0, p - 1));
+  };
+  const next = () => {
+    setFocusedIndex((p) => Math.min(paragraphCount - 1, p + 1));
+  };
+  return { activeIndex, prev, next };
 }
 
 /**
@@ -77,14 +114,7 @@ function SpotlightToolbar({
  */
 export function EditorialView({ text, anchorHighlight, focusSpotlight }: EditorialViewProps) {
   const paragraphs = useMemo(() => splitIntoParagraphs(text), [text]);
-  const [focusedIndex, setFocusedIndex] = useState<number>(0);
-
-  useEffect(() => {
-    setFocusedIndex(0);
-  }, [text]);
-
-  const activeIndex = paragraphs.length === 0 ? 0 : Math.min(focusedIndex, paragraphs.length - 1);
-
+  const spotlight = useParagraphSpotlight(text, paragraphs.length);
   if (paragraphs.length === 0) {
     return (
       <div className={styles.emptyState}>
@@ -92,37 +122,22 @@ export function EditorialView({ text, anchorHighlight, focusSpotlight }: Editori
       </div>
     );
   }
-
   return (
     <div className={styles.container}>
       {focusSpotlight ? (
         <SpotlightToolbar
-          activeIndex={activeIndex}
+          activeIndex={spotlight.activeIndex}
           total={paragraphs.length}
-          onPrev={() => {
-            setFocusedIndex((prev) => Math.max(0, prev - 1));
-          }}
-          onNext={() => {
-            setFocusedIndex((prev) => Math.min(paragraphs.length - 1, prev + 1));
-          }}
+          onPrev={spotlight.prev}
+          onNext={spotlight.next}
         />
       ) : null}
-      <article className={styles.canvas} aria-label="Formatted reading passage">
-        {paragraphs.map((paragraph, index) => {
-          const isCurrent = focusSpotlight && index === activeIndex;
-          const isDimmed = focusSpotlight && index !== activeIndex;
-          const classNames = joinClasses(
-            styles.paragraph,
-            isCurrent && styles.paragraphActive,
-            isDimmed && styles.paragraphDimmed,
-          );
-          return (
-            <p key={`${String(index)}-${paragraph.slice(0, 18)}`} className={classNames}>
-              <ParagraphContent paragraph={paragraph} anchorHighlight={anchorHighlight} />
-            </p>
-          );
-        })}
-      </article>
+      <EditorialParagraphList
+        paragraphs={paragraphs}
+        activeIndex={spotlight.activeIndex}
+        focusSpotlight={focusSpotlight}
+        anchorHighlight={anchorHighlight}
+      />
     </div>
   );
 }
