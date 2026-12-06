@@ -8,10 +8,12 @@ import type {
   SensoryProfileId,
   SoundscapeType,
 } from '../types/experience';
+import { joinClasses } from '../utils/classNames';
 import styles from '../App.module.css';
 
 export interface WorkspaceGridProps {
   readonly readingMode: ReadingMode;
+  readonly isZenMode: boolean;
   readonly activePassageId: string;
   readonly documentText: string;
   readonly preferences: SensoryPreferences;
@@ -21,6 +23,7 @@ export interface WorkspaceGridProps {
   readonly isSpeaking: boolean;
   readonly speechSupported: boolean;
   readonly onChangeMode: (mode: ReadingMode) => void;
+  readonly onToggleZenMode: () => void;
   readonly onSelectPassage: (id: string) => void;
   readonly onChangeText: (text: string) => void;
   readonly onApplyPreset: (id: Exclude<SensoryProfileId, 'custom'>) => void;
@@ -44,15 +47,19 @@ function PrimaryColumn(props: WorkspaceGridProps) {
         mode={props.readingMode}
         text={props.documentText}
         preferences={props.preferences}
+        isZenMode={props.isZenMode}
         onChangeMode={props.onChangeMode}
+        onToggleZenMode={props.onToggleZenMode}
       />
-      <TextSourcePanel
-        activePassageId={props.activePassageId}
-        text={props.documentText}
-        onSelectPassage={props.onSelectPassage}
-        onChangeText={props.onChangeText}
-        onAnnounce={props.onAnnounce}
-      />
+      {props.isZenMode ? null : (
+        <TextSourcePanel
+          activePassageId={props.activePassageId}
+          text={props.documentText}
+          onSelectPassage={props.onSelectPassage}
+          onChangeText={props.onChangeText}
+          onAnnounce={props.onAnnounce}
+        />
+      )}
     </div>
   );
 }
@@ -88,9 +95,9 @@ function ControlsColumn(props: WorkspaceGridProps) {
  */
 export function WorkspaceGrid(props: WorkspaceGridProps) {
   return (
-    <div className={styles.workspace}>
+    <div className={joinClasses(styles.workspace, props.isZenMode && styles.workspaceZen)}>
       <PrimaryColumn {...props} />
-      <ControlsColumn {...props} />
+      {props.isZenMode ? null : <ControlsColumn {...props} />}
     </div>
   );
 }

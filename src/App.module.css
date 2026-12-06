@@ -18,6 +18,11 @@
   align-items: start;
 }
 
+.workspaceZen {
+  max-width: 920px;
+  grid-template-columns: 1fr;
+}
+
 @media (max-width: 959px) {
   .workspace {
     grid-template-columns: 1fr;

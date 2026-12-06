@@ -15,7 +15,7 @@ const InsightsDrawer = lazy(() =>
 function MainWorkspace({ ctrl }: { readonly ctrl: ReturnType<typeof useStudioController> }) {
   return (
     <main id="main-content" className={styles.main}>
-      <HeroBanner analysis={ctrl.analysis} />
+      {ctrl.isZenMode ? null : <HeroBanner analysis={ctrl.analysis} />}
       <ErrorBoundary onReset={ctrl.onReset}>
         <WorkspaceGrid {...ctrl.workspaceProps} />
       </ErrorBoundary>

@@ -5,23 +5,26 @@ interface HeroBannerProps {
   readonly analysis: ReadabilityAnalysis;
 }
 
+function MetricChip({ label, value }: { readonly label: string; readonly value: string }) {
+  return (
+    <li className={styles.metricItem}>
+      <span className={styles.metricLabel}>{label}:</span>
+      <span className={styles.metricValue}>{value}</span>
+    </li>
+  );
+}
+
 function HeroMetrics({ analysis }: HeroBannerProps) {
+  const topTerms = analysis.keyTerms.slice(0, 3).join(' · ');
   return (
     <ul className={styles.metrics} aria-label="Live document metrics">
-      <li className={styles.metricItem}>
-        <span className={styles.metricLabel}>Words:</span>
-        <span className={styles.metricValue}>{analysis.wordCount}</span>
-      </li>
-      <li className={styles.metricItem}>
-        <span className={styles.metricLabel}>Est. Time:</span>
-        <span className={styles.metricValue}>{analysis.estimatedMinutes} min</span>
-      </li>
-      <li className={styles.metricItem}>
-        <span className={styles.metricLabel}>Clarity:</span>
-        <span className={styles.metricValue}>
-          {analysis.readabilityLabel} ({analysis.readabilityScore}/100)
-        </span>
-      </li>
+      <MetricChip label="Words" value={String(analysis.wordCount)} />
+      <MetricChip label="Est. Time" value={`${String(analysis.estimatedMinutes)} min`} />
+      <MetricChip
+        label="Clarity"
+        value={`${analysis.readabilityLabel} (${String(analysis.readabilityScore)}/100)`}
+      />
+      {topTerms ? <MetricChip label="Key Topics" value={topTerms} /> : null}
     </ul>
   );
 }
@@ -33,14 +36,17 @@ export function HeroBanner({ analysis }: HeroBannerProps) {
   return (
     <section className={styles.hero} aria-labelledby="hero-heading">
       <div className={styles.card}>
-        <p className={styles.eyebrow}>Track 1 · Next-Gen Digital Experiences</p>
+        <div className={styles.topRow}>
+          <p className={styles.eyebrow}>Track 1 · Next-Gen Digital Experiences</p>
+          <p className={styles.audienceTag}>Neuro-Inclusive · Students · Researchers</p>
+        </div>
         <h1 id="hero-heading" className={styles.heading}>
           Adaptive, Neuro-Inclusive Reading &amp; Focus Studio
         </h1>
         <p className={styles.lead}>
           Transform static text into a personalized multisensory reading environment. Tune
-          typography, saccade anchors, guided stream pacing, and calm Web Audio soundscapes locally
-          in your browser with zero external APIs.
+          typography, saccade anchors, guided stream pacing, and local Web Audio &amp; Voice
+          narration in your browser with zero external APIs.
         </p>
         <HeroMetrics analysis={analysis} />
       </div>

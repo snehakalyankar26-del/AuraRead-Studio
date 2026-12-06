@@ -7,7 +7,7 @@ import { useSensoryPreferences } from './useSensoryPreferences';
 import { useSoundscape } from './useSoundscape';
 import { useSpeechNarration } from './useSpeechNarration';
 
-function mapAudioAndVoiceProps(
+function mapAudioProps(
   audio: ReturnType<typeof useSoundscape>,
   voice: ReturnType<typeof useSpeechNarration>,
 ) {
@@ -23,19 +23,25 @@ function mapAudioAndVoiceProps(
   };
 }
 
-function mapDocAndSensoryProps(
-  readingMode: ReadingMode,
+function mapStudioProps(
+  modes: {
+    readonly readingMode: ReadingMode;
+    readonly isZenMode: boolean;
+    readonly onChangeMode: (m: ReadingMode) => void;
+    readonly onToggleZenMode: () => void;
+  },
   doc: ReturnType<typeof useDocumentState>,
   sensory: ReturnType<typeof useSensoryPreferences>,
-  onChangeMode: (mode: ReadingMode) => void,
   onAnnounce: (msg: string) => void,
 ) {
   return {
-    readingMode,
+    readingMode: modes.readingMode,
+    isZenMode: modes.isZenMode,
     activePassageId: doc.activePassageId,
     documentText: doc.documentText,
     preferences: sensory.preferences,
-    onChangeMode,
+    onChangeMode: modes.onChangeMode,
+    onToggleZenMode: modes.onToggleZenMode,
     onSelectPassage: doc.selectPassage,
     onChangeText: doc.changeText,
     onApplyPreset: sensory.applyPreset,
@@ -50,6 +56,7 @@ function mapDocAndSensoryProps(
 function useStudioModes(announce: (message: string) => void) {
   const [readingMode, setReadingMode] = useState<ReadingMode>('editorial');
   const [insightsOpen, setInsightsOpen] = useState<boolean>(false);
+  const [isZenMode, setIsZenMode] = useState<boolean>(false);
   const onChangeMode = useCallback(
     (next: ReadingMode) => {
       setReadingMode(next);
@@ -59,7 +66,14 @@ function useStudioModes(announce: (message: string) => void) {
     },
     [announce],
   );
-  return { readingMode, insightsOpen, setInsightsOpen, onChangeMode };
+  const onToggleZenMode = useCallback(() => {
+    setIsZenMode((prev) => {
+      const next = !prev;
+      announce(next ? 'Entered Zen reading canvas.' : 'Restored full studio controls.');
+      return next;
+    });
+  }, [announce]);
+  return { readingMode, insightsOpen, setInsightsOpen, isZenMode, onChangeMode, onToggleZenMode };
 }
 
 function useStudioEngines(announce: (message: string) => void) {
@@ -85,12 +99,13 @@ export function useStudioController() {
     [doc.documentText, sensory.preferences.wordsPerMinute],
   );
   const workspaceProps: WorkspaceGridProps = {
-    ...mapDocAndSensoryProps(modes.readingMode, doc, sensory, modes.onChangeMode, announce),
-    ...mapAudioAndVoiceProps(audio, voice),
+    ...mapStudioProps(modes, doc, sensory, announce),
+    ...mapAudioProps(audio, voice),
   };
   return {
     announcement,
     insightsOpen: modes.insightsOpen,
+    isZenMode: modes.isZenMode,
     setInsightsOpen: modes.setInsightsOpen,
     analysis,
     workspaceProps,

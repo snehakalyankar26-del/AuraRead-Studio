@@ -38,6 +38,12 @@ describe('App primary user flows', () => {
     await user.keyboard('{ArrowLeft}');
     expect(screen.getByRole('article', { name: /Formatted reading passage/i })).toBeInTheDocument();
 
+    // Toggle Zen Canvas distraction-free pitch mode and restore studio
+    await user.click(screen.getByRole('button', { name: 'Zen Canvas' }));
+    expect(screen.queryByLabelText('Sensory and audio customization')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Show Studio' }));
+    expect(screen.getByLabelText('Sensory and audio customization')).toBeInTheDocument();
+
     // Open lazy-loaded Insights & Check drawer, test Tab wrap and comprehension check
     await user.click(screen.getByRole('button', { name: /Insights & Check/i }));
     const dialog = await screen.findByRole('dialog', {

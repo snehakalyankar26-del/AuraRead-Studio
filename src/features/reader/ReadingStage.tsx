@@ -9,7 +9,9 @@ interface ReadingStageProps {
   readonly mode: ReadingMode;
   readonly text: string;
   readonly preferences: SensoryPreferences;
+  readonly isZenMode: boolean;
   readonly onChangeMode: (nextMode: ReadingMode) => void;
+  readonly onToggleZenMode: () => void;
 }
 
 const PRESENTATION_TABS: ReadonlyArray<{ id: string; modeKey: ReadingMode; label: string }> = [
@@ -77,7 +79,32 @@ function ModeTabs({
   );
 }
 
-function StageTabPanel({ mode, text, preferences }: Omit<ReadingStageProps, 'onChangeMode'>) {
+function StageControlsBar(props: {
+  readonly mode: ReadingMode;
+  readonly isZenMode: boolean;
+  readonly onChangeMode: (nextMode: ReadingMode) => void;
+  readonly onToggleZenMode: () => void;
+}) {
+  return (
+    <div className={styles.headerControls}>
+      <ModeTabs mode={props.mode} onChangeMode={props.onChangeMode} />
+      <button
+        type="button"
+        aria-pressed={props.isZenMode}
+        className={joinClasses(styles.zenButton, props.isZenMode && styles.zenButtonActive)}
+        onClick={props.onToggleZenMode}
+      >
+        {props.isZenMode ? 'Show Studio' : 'Zen Canvas'}
+      </button>
+    </div>
+  );
+}
+
+function StageTabPanel({
+  mode,
+  text,
+  preferences,
+}: Pick<ReadingStageProps, 'mode' | 'text' | 'preferences'>) {
   return (
     <div
       id="panel-reading-canvas"
@@ -104,18 +131,23 @@ function StageTabPanel({ mode, text, preferences }: Omit<ReadingStageProps, 'onC
 }
 
 /**
- * Primary reading canvas switching cleanly between Editorial and Kinetic Stream modes.
+ * Primary reading canvas switching cleanly between Editorial, Kinetic Stream, and Zen modes.
  */
-export function ReadingStage({ mode, text, preferences, onChangeMode }: ReadingStageProps) {
+export function ReadingStage(props: ReadingStageProps) {
   return (
     <section className={styles.stageCard} aria-labelledby="reading-stage-heading">
       <div className={styles.stageHeader}>
         <h2 id="reading-stage-heading" className={styles.heading}>
           Adaptive Reading Canvas
         </h2>
-        <ModeTabs mode={mode} onChangeMode={onChangeMode} />
+        <StageControlsBar
+          mode={props.mode}
+          isZenMode={props.isZenMode}
+          onChangeMode={props.onChangeMode}
+          onToggleZenMode={props.onToggleZenMode}
+        />
       </div>
-      <StageTabPanel mode={mode} text={text} preferences={preferences} />
+      <StageTabPanel mode={props.mode} text={props.text} preferences={props.preferences} />
     </section>
   );
 }
