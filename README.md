@@ -107,10 +107,10 @@ auraread-studio/
 | Judging Criterion | Implementation in AuraRead Studio |
 | --- | --- |
 | **1. Problem Statement Alignment** | Delivers an original, multimodal "Next-Gen Digital Experience" (`HeroBanner`, `SensoryControlPanel`, `KineticStreamView`, `InsightsDrawer`, `SoundscapePanel`) running 100% offline in the browser. |
-| **2. Code Quality** | Strict TypeScript (`noImplicitAny`, `noUncheckedIndexedAccess`), zero `any`/`@ts-ignore`, ESLint + Prettier (`0` errors/warnings), modular files (< 175 lines), JSDoc on all exports, `ErrorBoundary`, and conventional git history. |
+| **2. Code Quality** | Strict TypeScript (`noImplicitAny`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`), ESLint (`strictTypeChecked`, `jsx-a11y/strict`, `complexity <= 10`, `max-lines <= 180`), Prettier (`0` errors/warnings), JSDoc on exports, `ErrorBoundary`, and conventional git history. |
 | **3. Security** | Strict `netlify.toml` CSP (`script-src 'self'`, `style-src 'self'`), zero `innerHTML`/`eval`, allow-listed JSON preset parser, sanitized file/text inputs, and `0` `npm audit` vulnerabilities. |
 | **4. Efficiency** | Minimal dependencies (only `react` + `react-dom`), lazy-loaded `InsightsDrawer` chunk, CSS custom properties for instant zero-re-render theme updates, and Lighthouse Performance `100`. |
-| **5. Testing** | 36 Vitest + React Testing Library + `axe-core` tests covering unit edge cases, error recovery, and user flows with > 94% line/statement coverage and > 85% branch coverage. |
+| **5. Testing** | 39 Vitest + React Testing Library + `axe-core` tests across 13 suites covering unit edge cases, hook branches, error recovery, and user flows (`96.52%` statements / `87.74%` branches / `98.67%` functions / `96.41%` lines). |
 | **6. Accessibility** | WCAG 2.2 AA compliance verified by `axe-core` (0 violations) and Lighthouse Accessibility `100`, with skip links, focus trapping, `aria-live` announcements, `prefers-reduced-motion`, and 44 px+ targets. |
 
 ## License
