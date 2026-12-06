@@ -1,5 +1,5 @@
 interface IconProps {
-  readonly size?: number;
+  readonly size?: number | undefined;
 }
 
 /**

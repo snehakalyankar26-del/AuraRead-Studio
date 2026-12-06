@@ -26,8 +26,7 @@ export function useSoundscape(onAnnounce: (message: string) => void) {
       if (!engine) {
         return;
       }
-      const started = engine.start(nextType, volume);
-      if (!started) {
+      if (!engine.start(nextType, volume)) {
         setAudioUnavailable(true);
         setSoundscape('none');
         onAnnounce('Web Audio is unavailable in this browser environment.');
@@ -35,11 +34,11 @@ export function useSoundscape(onAnnounce: (message: string) => void) {
       }
       setAudioUnavailable(false);
       setSoundscape(nextType);
-      onAnnounce(
+      const msg =
         nextType === 'none'
           ? 'Ambient soundscape turned off.'
-          : `Ambient soundscape set to ${nextType}.`,
-      );
+          : `Ambient soundscape set to ${nextType}.`;
+      onAnnounce(msg);
     },
     [onAnnounce, volume],
   );
@@ -50,11 +49,5 @@ export function useSoundscape(onAnnounce: (message: string) => void) {
     engineRef.current?.setVolume(bounded);
   }, []);
 
-  return {
-    soundscape,
-    volume,
-    audioUnavailable,
-    selectSoundscape,
-    updateVolume,
-  };
+  return { soundscape, volume, audioUnavailable, selectSoundscape, updateVolume };
 }

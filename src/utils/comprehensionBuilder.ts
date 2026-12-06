@@ -89,8 +89,7 @@ export function selectTakeaways(
   const scored = sentences.map((sentence, index) => {
     const lower = sentence.toLowerCase();
     const hits = keyTerms.reduce((acc, term) => (lower.includes(term) ? acc + 1 : acc), 0);
-    const positionBonus = index === 0 ? 1 : 0;
-    return { sentence, score: hits + positionBonus, index };
+    return { sentence, score: hits + (index === 0 ? 1 : 0), index };
   });
   return scored
     .sort((a, b) => b.score - a.score || a.index - b.index)
@@ -122,9 +121,15 @@ function rotateOptionsDeterministically(
   const answer = options[0] ?? 'clarity';
   const shift = seed % options.length;
   const rotated = options.map((_, idx) => options[(idx + shift) % options.length] ?? answer);
+  return { options: rotated, correctIndex: rotated.indexOf(answer) };
+}
+
+function buildEmptyTextQuestion(): ComprehensionQuestion {
   return {
-    options: rotated,
-    correctIndex: rotated.indexOf(answer),
+    prompt: 'Load a multi-sentence passage to unlock an interactive comprehension check.',
+    options: ['Ready when text is loaded'],
+    correctIndex: 0,
+    explanation: 'Comprehension checks are generated locally from your active passage.',
   };
 }
 
@@ -137,14 +142,8 @@ export function buildComprehensionQuestion(
 ): ComprehensionQuestion {
   const primaryTerm = keyTerms[0];
   if (!primaryTerm || sentences.length === 0) {
-    return {
-      prompt: 'Load a multi-sentence passage to unlock an interactive comprehension check.',
-      options: ['Ready when text is loaded'],
-      correctIndex: 0,
-      explanation: 'Comprehension checks are generated locally from your active passage.',
-    };
+    return buildEmptyTextQuestion();
   }
-
   const termPattern = new RegExp(`\\b${primaryTerm}\\b`, 'i');
   const hostSentence = sentences.find((sentence) => termPattern.test(sentence)) ?? sentences[0];
   if (!hostSentence || !termPattern.test(hostSentence)) {
@@ -155,10 +154,11 @@ export function buildComprehensionQuestion(
       explanation: `"${primaryTerm}" is the highest-frequency key concept in the current document.`,
     };
   }
-
   const clozeSentence = hostSentence.replace(termPattern, '______');
-  const rawOptions = buildClozeOptions(primaryTerm, keyTerms);
-  const { options, correctIndex } = rotateOptionsDeterministically(rawOptions, hostSentence.length);
+  const { options, correctIndex } = rotateOptionsDeterministically(
+    buildClozeOptions(primaryTerm, keyTerms),
+    hostSentence.length,
+  );
   return {
     prompt: `Complete this key sentence from the passage: "${clozeSentence}"`,
     options,

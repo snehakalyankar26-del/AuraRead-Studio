@@ -21,14 +21,16 @@ function applyCssTokens(preferences: SensoryPreferences): void {
   root.style.setProperty('--reader-measure', `${String(preferences.measureCh)}ch`);
 }
 
+function buildInitialPreferences(): SensoryPreferences {
+  const defaults = createDefaultPreferences(detectSystemDarkPreference());
+  return loadStoredPreferences(defaults);
+}
+
 /**
- * Manages adaptive sensory preferences, preset switching, CSS custom properties, and JSON portability.
+ * Manages adaptive sensory preferences, preset switching, CSS tokens, and JSON portability.
  */
 export function useSensoryPreferences(onAnnounce: (message: string) => void) {
-  const [preferences, setPreferences] = useState<SensoryPreferences>(() => {
-    const defaults = createDefaultPreferences(detectSystemDarkPreference());
-    return loadStoredPreferences(defaults);
-  });
+  const [preferences, setPreferences] = useState<SensoryPreferences>(buildInitialPreferences);
 
   useEffect(() => {
     applyCssTokens(preferences);
@@ -52,18 +54,13 @@ export function useSensoryPreferences(onAnnounce: (message: string) => void) {
       key: K,
       value: SensoryPreferences[K],
     ) => {
-      setPreferences((previous) => ({
-        ...previous,
-        profileId: 'custom',
-        [key]: value,
-      }));
+      setPreferences((prev) => ({ ...prev, profileId: 'custom', [key]: value }));
     },
     [],
   );
 
   const resetPreferences = useCallback(() => {
-    const defaults = createDefaultPreferences(detectSystemDarkPreference());
-    setPreferences(defaults);
+    setPreferences(createDefaultPreferences(detectSystemDarkPreference()));
     onAnnounce('Restored default sensory preferences.');
   }, [onAnnounce]);
 

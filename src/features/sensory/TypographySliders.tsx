@@ -11,67 +11,84 @@ interface TypographySlidersProps {
   ) => void;
 }
 
+type NumericPreferenceKey =
+  'fontSizePx' | 'lineHeight' | 'letterSpacingEm' | 'wordsPerMinute' | 'chunkSize';
+
+interface SliderSpec {
+  readonly key: NumericPreferenceKey;
+  readonly label: string;
+  readonly min: number;
+  readonly max: number;
+  readonly step: number;
+  readonly format: (value: number) => string;
+}
+
+const SLIDER_SPECS: readonly SliderSpec[] = [
+  {
+    key: 'fontSizePx',
+    label: 'Font Size',
+    min: VALIDATION_LIMITS.MIN_FONT_SIZE_PX,
+    max: VALIDATION_LIMITS.MAX_FONT_SIZE_PX,
+    step: 1,
+    format: (value) => `${String(value)} px`,
+  },
+  {
+    key: 'lineHeight',
+    label: 'Line Height',
+    min: VALIDATION_LIMITS.MIN_LINE_HEIGHT,
+    max: VALIDATION_LIMITS.MAX_LINE_HEIGHT,
+    step: 0.05,
+    format: (value) => value.toFixed(2),
+  },
+  {
+    key: 'letterSpacingEm',
+    label: 'Letter Tracking',
+    min: VALIDATION_LIMITS.MIN_LETTER_SPACING_EM,
+    max: VALIDATION_LIMITS.MAX_LETTER_SPACING_EM,
+    step: 0.01,
+    format: (value) => `${value.toFixed(2)} em`,
+  },
+  {
+    key: 'wordsPerMinute',
+    label: 'Stream Pace',
+    min: VALIDATION_LIMITS.MIN_WPM,
+    max: VALIDATION_LIMITS.MAX_WPM,
+    step: 10,
+    format: (value) => `${String(value)} WPM`,
+  },
+  {
+    key: 'chunkSize',
+    label: 'Words Per Beat',
+    min: VALIDATION_LIMITS.MIN_CHUNK_SIZE,
+    max: VALIDATION_LIMITS.MAX_CHUNK_SIZE,
+    step: 1,
+    format: (value) => String(value),
+  },
+];
+
 /**
- * Grouped typography and kinetic pacing sliders for sensory tuning.
+ * Data-driven typography and kinetic pacing sliders for sensory tuning.
  */
 export function TypographySliders({ preferences, onUpdatePreference }: TypographySlidersProps) {
   return (
     <div className={styles.sliders}>
-      <RangeControl
-        label="Font Size"
-        valueDisplay={`${String(preferences.fontSizePx)} px`}
-        value={preferences.fontSizePx}
-        min={VALIDATION_LIMITS.MIN_FONT_SIZE_PX}
-        max={VALIDATION_LIMITS.MAX_FONT_SIZE_PX}
-        step={1}
-        onChange={(value) => {
-          onUpdatePreference('fontSizePx', value);
-        }}
-      />
-      <RangeControl
-        label="Line Height"
-        valueDisplay={preferences.lineHeight.toFixed(2)}
-        value={preferences.lineHeight}
-        min={VALIDATION_LIMITS.MIN_LINE_HEIGHT}
-        max={VALIDATION_LIMITS.MAX_LINE_HEIGHT}
-        step={0.05}
-        onChange={(value) => {
-          onUpdatePreference('lineHeight', value);
-        }}
-      />
-      <RangeControl
-        label="Letter Tracking"
-        valueDisplay={`${preferences.letterSpacingEm.toFixed(2)} em`}
-        value={preferences.letterSpacingEm}
-        min={VALIDATION_LIMITS.MIN_LETTER_SPACING_EM}
-        max={VALIDATION_LIMITS.MAX_LETTER_SPACING_EM}
-        step={0.01}
-        onChange={(value) => {
-          onUpdatePreference('letterSpacingEm', value);
-        }}
-      />
-      <RangeControl
-        label="Stream Pace"
-        valueDisplay={`${String(preferences.wordsPerMinute)} WPM`}
-        value={preferences.wordsPerMinute}
-        min={VALIDATION_LIMITS.MIN_WPM}
-        max={VALIDATION_LIMITS.MAX_WPM}
-        step={10}
-        onChange={(value) => {
-          onUpdatePreference('wordsPerMinute', value);
-        }}
-      />
-      <RangeControl
-        label="Words Per Beat"
-        valueDisplay={String(preferences.chunkSize)}
-        value={preferences.chunkSize}
-        min={VALIDATION_LIMITS.MIN_CHUNK_SIZE}
-        max={VALIDATION_LIMITS.MAX_CHUNK_SIZE}
-        step={1}
-        onChange={(value) => {
-          onUpdatePreference('chunkSize', value);
-        }}
-      />
+      {SLIDER_SPECS.map((spec) => {
+        const currentValue = preferences[spec.key];
+        return (
+          <RangeControl
+            key={spec.key}
+            label={spec.label}
+            valueDisplay={spec.format(currentValue)}
+            value={currentValue}
+            min={spec.min}
+            max={spec.max}
+            step={spec.step}
+            onChange={(value) => {
+              onUpdatePreference(spec.key, value);
+            }}
+          />
+        );
+      })}
     </div>
   );
 }

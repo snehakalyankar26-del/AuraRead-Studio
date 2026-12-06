@@ -4,7 +4,7 @@ import styles from './ErrorBoundary.module.css';
 
 interface ErrorBoundaryProps {
   readonly children: ReactNode;
-  readonly onReset?: () => void;
+  readonly onReset?: (() => void) | undefined;
 }
 
 interface ErrorBoundaryState {

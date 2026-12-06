@@ -12,6 +12,36 @@ interface SoundscapePanelProps {
   readonly onChangeVolume: (nextVolume: number) => void;
 }
 
+function SoundscapeButtons({
+  soundscape,
+  onSelectSoundscape,
+}: {
+  readonly soundscape: SoundscapeType;
+  readonly onSelectSoundscape: (nextType: SoundscapeType) => void;
+}) {
+  const options = Object.keys(SOUNDSCAPE_LABELS) as SoundscapeType[];
+  return (
+    <div className={styles.buttonGrid} role="group" aria-label="Ambient soundscape modes">
+      {options.map((option) => {
+        const active = soundscape === option;
+        return (
+          <button
+            key={option}
+            type="button"
+            aria-pressed={active}
+            className={joinClasses(styles.soundButton, active && styles.soundButtonActive)}
+            onClick={() => {
+              onSelectSoundscape(option);
+            }}
+          >
+            {SOUNDSCAPE_LABELS[option]}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 /**
  * Muted-by-default procedural Web Audio soundscape controls for distraction masking.
  */
@@ -23,8 +53,6 @@ export function SoundscapePanel({
   onChangeVolume,
 }: SoundscapePanelProps) {
   const volumeId = useId();
-  const options = Object.keys(SOUNDSCAPE_LABELS) as SoundscapeType[];
-
   return (
     <section className={styles.panel} aria-labelledby="soundscape-heading">
       <h2 id="soundscape-heading" className={styles.heading}>
@@ -33,26 +61,7 @@ export function SoundscapePanel({
       <p className={styles.subtitle}>
         Synthesized locally in Web Audio with zero external streams. Muted by default.
       </p>
-
-      <div className={styles.buttonGrid} role="group" aria-label="Ambient soundscape modes">
-        {options.map((option) => {
-          const active = soundscape === option;
-          return (
-            <button
-              key={option}
-              type="button"
-              aria-pressed={active}
-              className={joinClasses(styles.soundButton, active && styles.soundButtonActive)}
-              onClick={() => {
-                onSelectSoundscape(option);
-              }}
-            >
-              {SOUNDSCAPE_LABELS[option]}
-            </button>
-          );
-        })}
-      </div>
-
+      <SoundscapeButtons soundscape={soundscape} onSelectSoundscape={onSelectSoundscape} />
       <div className={styles.volumeRow}>
         <div className={styles.volumeHeader}>
           <label htmlFor={volumeId}>Ambient Volume</label>
@@ -71,7 +80,6 @@ export function SoundscapePanel({
           }}
         />
       </div>
-
       {audioUnavailable ? (
         <p className={styles.notice} role="status">
           Web Audio synthesizer is unavailable in this environment. Visual reading remains fully

@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { CloseIcon } from '../../components/Icons';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import type { ReadabilityAnalysis } from '../../types/experience';
-import { joinClasses } from '../../utils/classNames';
 import styles from './InsightsDrawer.module.css';
+import { ComprehensionQuiz, ConceptsAndTakeaways, RhythmStatsSection } from './InsightsSections';
 
 interface InsightsDrawerProps {
   readonly isOpen: boolean;
@@ -27,9 +27,6 @@ export function InsightsDrawer({ isOpen, analysis, onClose }: InsightsDrawerProp
   if (!isOpen) {
     return null;
   }
-
-  const { comprehensionQuestion } = analysis;
-  const isCorrect = selectedOption === comprehensionQuestion.correctIndex;
 
   return (
     <div className={styles.backdrop}>
@@ -61,95 +58,13 @@ export function InsightsDrawer({ isOpen, analysis, onClose }: InsightsDrawerProp
           </button>
         </div>
 
-        <section className={styles.section} aria-labelledby="rhythm-heading">
-          <h3 id="rhythm-heading" className={styles.sectionTitle}>
-            Document Rhythm
-          </h3>
-          <div className={styles.statsGrid}>
-            <div className={styles.statCard}>
-              <span className={styles.statLabel}>Sentences</span>
-              <span className={styles.statValue}>{analysis.sentenceCount}</span>
-            </div>
-            <div className={styles.statCard}>
-              <span className={styles.statLabel}>Paragraphs</span>
-              <span className={styles.statValue}>{analysis.paragraphCount}</span>
-            </div>
-            <div className={styles.statCard}>
-              <span className={styles.statLabel}>Avg Sentence</span>
-              <span className={styles.statValue}>{analysis.averageSentenceLength} words</span>
-            </div>
-            <div className={styles.statCard}>
-              <span className={styles.statLabel}>Flesch Score</span>
-              <span className={styles.statValue}>{analysis.readabilityScore}/100</span>
-            </div>
-          </div>
-        </section>
-
-        <section className={styles.section} aria-labelledby="concepts-heading">
-          <h3 id="concepts-heading" className={styles.sectionTitle}>
-            Key Concepts
-          </h3>
-          {analysis.keyTerms.length > 0 ? (
-            <ul className={styles.chipList}>
-              {analysis.keyTerms.map((term) => (
-                <li key={term} className={styles.chip}>
-                  {term}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className={styles.takeawayList}>Add a longer passage to extract salient concepts.</p>
-          )}
-        </section>
-
-        <section className={styles.section} aria-labelledby="takeaways-heading">
-          <h3 id="takeaways-heading" className={styles.sectionTitle}>
-            Extracted Takeaways
-          </h3>
-          <ol className={styles.takeawayList}>
-            {analysis.takeaways.map((item, idx) => (
-              <li key={`${String(idx)}-${item.slice(0, 16)}`}>{item}</li>
-            ))}
-          </ol>
-        </section>
-
-        <section className={styles.section} aria-labelledby="quiz-heading">
-          <h3 id="quiz-heading" className={styles.sectionTitle}>
-            Comprehension Self-Check
-          </h3>
-          <div className={styles.quizBox}>
-            <p className={styles.quizPrompt}>{comprehensionQuestion.prompt}</p>
-            <div className={styles.optionList}>
-              {comprehensionQuestion.options.map((option, index) => (
-                <button
-                  key={option}
-                  type="button"
-                  aria-pressed={selectedOption === index}
-                  className={joinClasses(
-                    styles.optionButton,
-                    selectedOption === index && styles.optionSelected,
-                  )}
-                  onClick={() => {
-                    setSelectedOption(index);
-                  }}
-                >
-                  {option}
-                </button>
-              ))}
-            </div>
-            {selectedOption !== null ? (
-              <p
-                role="status"
-                aria-live="polite"
-                className={isCorrect ? styles.feedbackCorrect : styles.feedbackIncorrect}
-              >
-                {isCorrect
-                  ? `Correct! ${comprehensionQuestion.explanation}`
-                  : `Not quite. ${comprehensionQuestion.explanation}`}
-              </p>
-            ) : null}
-          </div>
-        </section>
+        <RhythmStatsSection analysis={analysis} />
+        <ConceptsAndTakeaways analysis={analysis} />
+        <ComprehensionQuiz
+          question={analysis.comprehensionQuestion}
+          selectedOption={selectedOption}
+          onSelectOption={setSelectedOption}
+        />
       </div>
     </div>
   );

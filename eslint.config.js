@@ -43,5 +43,12 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    rules: {
+      complexity: ['error', 10],
+      'max-lines': ['error', { max: 180, skipBlankLines: true, skipComments: true }],
+    },
+  },
   prettierConfig,
 );

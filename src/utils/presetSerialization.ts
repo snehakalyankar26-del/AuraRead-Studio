@@ -48,25 +48,11 @@ function pickBoolean(raw: unknown, fallback: boolean): boolean {
   return typeof raw === 'boolean' ? raw : fallback;
 }
 
-/**
- * Validates and clamps an untrusted preference object using an explicit field allow-list.
- */
-export function validateSensoryPreferences(
-  candidate: unknown,
+function normalizeTypographyBounds(
+  candidate: Record<string, unknown>,
   fallback: SensoryPreferences,
-): { value: SensoryPreferences; isValid: boolean; errorMessage: string | null } {
-  if (!isPlainRecord(candidate)) {
-    return {
-      value: fallback,
-      isValid: false,
-      errorMessage: 'Preset data must be a JSON object.',
-    };
-  }
-
-  const normalized: SensoryPreferences = {
-    profileId: pickEnum(candidate['profileId'], VALID_PROFILES, fallback.profileId),
-    theme: pickEnum(candidate['theme'], VALID_THEMES, fallback.theme),
-    fontFamily: pickEnum(candidate['fontFamily'], VALID_FONTS, fallback.fontFamily),
+) {
+  return {
     fontSizePx: clampNumber(
       candidate['fontSizePx'],
       VALIDATION_LIMITS.MIN_FONT_SIZE_PX,
@@ -93,6 +79,11 @@ export function validateSensoryPreferences(
       VALIDATION_LIMITS.MAX_MEASURE_CH,
       fallback.measureCh,
     ),
+  };
+}
+
+function normalizePacingAndFlags(candidate: Record<string, unknown>, fallback: SensoryPreferences) {
+  return {
     anchorHighlight: pickBoolean(candidate['anchorHighlight'], fallback.anchorHighlight),
     focusSpotlight: pickBoolean(candidate['focusSpotlight'], fallback.focusSpotlight),
     wordsPerMinute: clampNumber(
@@ -108,7 +99,25 @@ export function validateSensoryPreferences(
       fallback.chunkSize,
     ),
   };
+}
 
+/**
+ * Validates and clamps an untrusted preference object using an explicit field allow-list.
+ */
+export function validateSensoryPreferences(
+  candidate: unknown,
+  fallback: SensoryPreferences,
+): { value: SensoryPreferences; isValid: boolean; errorMessage: string | null } {
+  if (!isPlainRecord(candidate)) {
+    return { value: fallback, isValid: false, errorMessage: 'Preset data must be a JSON object.' };
+  }
+  const normalized: SensoryPreferences = {
+    profileId: pickEnum(candidate['profileId'], VALID_PROFILES, fallback.profileId),
+    theme: pickEnum(candidate['theme'], VALID_THEMES, fallback.theme),
+    fontFamily: pickEnum(candidate['fontFamily'], VALID_FONTS, fallback.fontFamily),
+    ...normalizeTypographyBounds(candidate, fallback),
+    ...normalizePacingAndFlags(candidate, fallback),
+  };
   return { value: normalized, isValid: true, errorMessage: null };
 }
 
@@ -116,11 +125,26 @@ export function validateSensoryPreferences(
  * Serializes sensory preferences into a versioned portable JSON document.
  */
 export function serializePreferences(preferences: SensoryPreferences): string {
-  const payload: PresetEnvelope = {
-    version: 1,
-    preferences,
-  };
+  const payload: PresetEnvelope = { version: 1, preferences };
   return JSON.stringify(payload, null, 2);
+}
+
+function parseJsonRecord(rawJson: string): {
+  record: Record<string, unknown> | null;
+  error: string | null;
+} {
+  if (rawJson.length > VALIDATION_LIMITS.MAX_PRESET_JSON_BYTES) {
+    return { record: null, error: 'Preset file exceeds the maximum allowed size of 16 KB.' };
+  }
+  try {
+    const parsed: unknown = JSON.parse(rawJson);
+    if (!isPlainRecord(parsed)) {
+      return { record: null, error: 'Preset file must contain a JSON object.' };
+    }
+    return { record: parsed, error: null };
+  } catch {
+    return { record: null, error: 'Preset file is not valid JSON.' };
+  }
 }
 
 /**
@@ -130,34 +154,11 @@ export function parsePresetJson(
   rawJson: string,
   fallback: SensoryPreferences,
 ): { value: SensoryPreferences; errorMessage: string | null } {
-  if (rawJson.length > VALIDATION_LIMITS.MAX_PRESET_JSON_BYTES) {
-    return {
-      value: fallback,
-      errorMessage: 'Preset file exceeds the maximum allowed size of 16 KB.',
-    };
+  const { record, error } = parseJsonRecord(rawJson);
+  if (!record || error) {
+    return { value: fallback, errorMessage: error };
   }
-
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(rawJson);
-  } catch {
-    return {
-      value: fallback,
-      errorMessage: 'Preset file is not valid JSON.',
-    };
-  }
-
-  if (!isPlainRecord(parsed)) {
-    return {
-      value: fallback,
-      errorMessage: 'Preset file must contain a JSON object.',
-    };
-  }
-
-  const target = isPlainRecord(parsed['preferences']) ? parsed['preferences'] : parsed;
+  const target = isPlainRecord(record['preferences']) ? record['preferences'] : record;
   const validated = validateSensoryPreferences(target, fallback);
-  return {
-    value: validated.value,
-    errorMessage: validated.errorMessage,
-  };
+  return { value: validated.value, errorMessage: validated.errorMessage };
 }

@@ -12,10 +12,13 @@ interface ReadingStageProps {
   readonly onChangeMode: (nextMode: ReadingMode) => void;
 }
 
-/**
- * Primary reading canvas switching cleanly between Editorial and Kinetic Stream modes.
- */
-export function ReadingStage({ mode, text, preferences, onChangeMode }: ReadingStageProps) {
+function ModeTabs({
+  mode,
+  onChangeMode,
+}: {
+  readonly mode: ReadingMode;
+  readonly onChangeMode: (nextMode: ReadingMode) => void;
+}) {
   const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>): void => {
     if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
       event.preventDefault();
@@ -23,45 +26,48 @@ export function ReadingStage({ mode, text, preferences, onChangeMode }: ReadingS
     }
   };
 
+  const tabs: ReadonlyArray<{ id: string; modeKey: ReadingMode; label: string }> = [
+    { id: 'tab-editorial', modeKey: 'editorial', label: 'Editorial View' },
+    { id: 'tab-kinetic', modeKey: 'kinetic', label: 'Kinetic Stream' },
+  ];
+
+  return (
+    <div className={styles.tabList} role="tablist" aria-label="Reading presentation mode">
+      {tabs.map((tab) => {
+        const selected = mode === tab.modeKey;
+        return (
+          <button
+            key={tab.id}
+            id={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={selected}
+            aria-controls="panel-reading-canvas"
+            className={joinClasses(styles.tabButton, selected && styles.tabButtonActive)}
+            onKeyDown={handleTabKeyDown}
+            onClick={() => {
+              onChangeMode(tab.modeKey);
+            }}
+          >
+            {tab.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * Primary reading canvas switching cleanly between Editorial and Kinetic Stream modes.
+ */
+export function ReadingStage({ mode, text, preferences, onChangeMode }: ReadingStageProps) {
   return (
     <section className={styles.stageCard} aria-labelledby="reading-stage-heading">
       <div className={styles.stageHeader}>
         <h2 id="reading-stage-heading" className={styles.heading}>
           Adaptive Reading Canvas
         </h2>
-        <div className={styles.tabList} role="tablist" aria-label="Reading presentation mode">
-          <button
-            id="tab-editorial"
-            type="button"
-            role="tab"
-            aria-selected={mode === 'editorial'}
-            aria-controls="panel-reading-canvas"
-            className={joinClasses(
-              styles.tabButton,
-              mode === 'editorial' && styles.tabButtonActive,
-            )}
-            onKeyDown={handleTabKeyDown}
-            onClick={() => {
-              onChangeMode('editorial');
-            }}
-          >
-            Editorial View
-          </button>
-          <button
-            id="tab-kinetic"
-            type="button"
-            role="tab"
-            aria-selected={mode === 'kinetic'}
-            aria-controls="panel-reading-canvas"
-            className={joinClasses(styles.tabButton, mode === 'kinetic' && styles.tabButtonActive)}
-            onKeyDown={handleTabKeyDown}
-            onClick={() => {
-              onChangeMode('kinetic');
-            }}
-          >
-            Kinetic Stream
-          </button>
-        </div>
+        <ModeTabs mode={mode} onChangeMode={onChangeMode} />
       </div>
 
       <div

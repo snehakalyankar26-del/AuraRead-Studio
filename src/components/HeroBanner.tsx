@@ -5,6 +5,27 @@ interface HeroBannerProps {
   readonly analysis: ReadabilityAnalysis;
 }
 
+function HeroMetrics({ analysis }: HeroBannerProps) {
+  return (
+    <ul className={styles.metrics} aria-label="Live document metrics">
+      <li className={styles.metricItem}>
+        <span className={styles.metricLabel}>Words:</span>
+        <span className={styles.metricValue}>{analysis.wordCount}</span>
+      </li>
+      <li className={styles.metricItem}>
+        <span className={styles.metricLabel}>Est. Time:</span>
+        <span className={styles.metricValue}>{analysis.estimatedMinutes} min</span>
+      </li>
+      <li className={styles.metricItem}>
+        <span className={styles.metricLabel}>Clarity:</span>
+        <span className={styles.metricValue}>
+          {analysis.readabilityLabel} ({analysis.readabilityScore}/100)
+        </span>
+      </li>
+    </ul>
+  );
+}
+
 /**
  * Introduces the workspace purpose and displays real-time on-device reading metrics.
  */
@@ -21,22 +42,7 @@ export function HeroBanner({ analysis }: HeroBannerProps) {
           typography, saccade anchors, guided stream pacing, and calm Web Audio soundscapes locally
           in your browser with zero external APIs.
         </p>
-        <ul className={styles.metrics} aria-label="Live document metrics">
-          <li className={styles.metricItem}>
-            <span className={styles.metricLabel}>Words:</span>
-            <span className={styles.metricValue}>{analysis.wordCount}</span>
-          </li>
-          <li className={styles.metricItem}>
-            <span className={styles.metricLabel}>Est. Time:</span>
-            <span className={styles.metricValue}>{analysis.estimatedMinutes} min</span>
-          </li>
-          <li className={styles.metricItem}>
-            <span className={styles.metricLabel}>Clarity:</span>
-            <span className={styles.metricValue}>
-              {analysis.readabilityLabel} ({analysis.readabilityScore}/100)
-            </span>
-          </li>
-        </ul>
+        <HeroMetrics analysis={analysis} />
       </div>
     </section>
   );

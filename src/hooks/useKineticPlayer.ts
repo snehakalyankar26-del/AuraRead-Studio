@@ -8,6 +8,32 @@ interface UseKineticPlayerOptions {
   readonly isActive: boolean;
 }
 
+function usePlaybackTimer(
+  isPlaying: boolean,
+  wordsPerMinute: number,
+  chunkSize: number,
+  totalWords: number,
+  onAdvance: () => void,
+): void {
+  useEffect(() => {
+    if (!isPlaying || totalWords === 0) {
+      return;
+    }
+    const intervalMs = Math.max(80, Math.round((60_000 / wordsPerMinute) * chunkSize));
+    const timer = window.setInterval(onAdvance, intervalMs);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [chunkSize, isPlaying, onAdvance, totalWords, wordsPerMinute]);
+}
+
+function computeProgress(cursor: number, chunk: number, total: number): number {
+  if (total === 0) {
+    return 0;
+  }
+  return Math.min(100, Math.round(((cursor + chunk) / total) * 100));
+}
+
 /**
  * Drives paced RSVP/chunked word streaming with play/pause, step, and reset controls.
  */
@@ -35,26 +61,18 @@ export function useKineticPlayer({
     }
   }, [isActive, isPlaying]);
 
-  useEffect(() => {
-    if (!isPlaying || words.length === 0) {
-      return;
-    }
-    const intervalMs = Math.max(80, Math.round((60_000 / wordsPerMinute) * safeChunkSize));
-    const timer = window.setInterval(() => {
-      setCursorIndex((previous) => {
-        const next = previous + safeChunkSize;
-        if (next >= words.length) {
-          setIsPlaying(false);
-          return previous;
-        }
-        return next;
-      });
-    }, intervalMs);
+  const advanceBeat = useCallback(() => {
+    setCursorIndex((previous) => {
+      const next = previous + safeChunkSize;
+      if (next >= words.length) {
+        setIsPlaying(false);
+        return previous;
+      }
+      return next;
+    });
+  }, [safeChunkSize, words.length]);
 
-    return () => {
-      window.clearInterval(timer);
-    };
-  }, [isPlaying, safeChunkSize, words.length, wordsPerMinute]);
+  usePlaybackTimer(isPlaying, wordsPerMinute, safeChunkSize, words.length, advanceBeat);
 
   const togglePlay = useCallback(() => {
     if (words.length === 0) {
@@ -70,12 +88,12 @@ export function useKineticPlayer({
 
   const stepForward = useCallback(() => {
     setIsPlaying(false);
-    setCursorIndex((previous) => Math.min(Math.max(0, words.length - 1), previous + safeChunkSize));
+    setCursorIndex((prev) => Math.min(Math.max(0, words.length - 1), prev + safeChunkSize));
   }, [safeChunkSize, words.length]);
 
   const stepBackward = useCallback(() => {
     setIsPlaying(false);
-    setCursorIndex((previous) => Math.max(0, previous - safeChunkSize));
+    setCursorIndex((prev) => Math.max(0, prev - safeChunkSize));
   }, [safeChunkSize]);
 
   const reset = useCallback(() => {
@@ -83,17 +101,11 @@ export function useKineticPlayer({
     setCursorIndex(0);
   }, []);
 
-  const currentChunk = words.slice(clampedCursor, clampedCursor + safeChunkSize).join(' ');
-  const progressPercent =
-    words.length === 0
-      ? 0
-      : Math.min(100, Math.round(((clampedCursor + safeChunkSize) / words.length) * 100));
-
   return {
     totalWords: words.length,
     cursorIndex: clampedCursor,
-    currentChunk,
-    progressPercent,
+    currentChunk: words.slice(clampedCursor, clampedCursor + safeChunkSize).join(' '),
+    progressPercent: computeProgress(clampedCursor, safeChunkSize, words.length),
     isPlaying,
     togglePlay,
     stepForward,
