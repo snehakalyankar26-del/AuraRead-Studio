@@ -1,0 +1,14 @@
+node_modules
+dist
+coverage
+.vite
+*.local
+.env
+.env.*
+!.env.example
+playwright-report
+test-results
+lighthouse-report.*
+*.log
+.DS_Store
+Thumbs.db
