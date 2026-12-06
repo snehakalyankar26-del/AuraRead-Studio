@@ -1,8 +1,18 @@
-import {
-  ALLOWED_IMPORT_EXTENSIONS,
-  VALIDATION_LIMITS,
-} from '../constants/validationLimits';
+import { ALLOWED_IMPORT_EXTENSIONS, VALIDATION_LIMITS } from '../constants/validationLimits';
 import { sanitizeDocumentText } from './sanitizeText';
+
+function readBlobWithFileReader(file: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      resolve(typeof reader.result === 'string' ? reader.result : '');
+    };
+    reader.onerror = () => {
+      reject(new Error('FileReader failed'));
+    };
+    reader.readAsText(file);
+  });
+}
 
 /**
  * Validates file extension and byte size before reading a user-selected document.
@@ -34,7 +44,8 @@ export async function readSafeTextFile(
   }
 
   try {
-    const rawContent = await file.text();
+    const rawContent =
+      typeof file.text === 'function' ? await file.text() : await readBlobWithFileReader(file);
     const sanitized = sanitizeDocumentText(rawContent).trim();
     if (sanitized.length === 0) {
       return { text: null, errorMessage: 'No readable text was found in the file.' };

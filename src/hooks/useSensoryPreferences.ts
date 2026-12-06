@@ -81,10 +81,7 @@ export function useSensoryPreferences(onAnnounce: (message: string) => void) {
     [onAnnounce],
   );
 
-  const exportPresetJson = useCallback(
-    () => serializePreferences(preferences),
-    [preferences],
-  );
+  const exportPresetJson = useCallback(() => serializePreferences(preferences), [preferences]);
 
   return {
     preferences,

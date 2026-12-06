@@ -22,11 +22,7 @@ export type SoundscapeType = 'none' | 'pinkNoise' | 'binauralFocus' | 'warmDrone
  * Built-in neuro-inclusive sensory preset identifiers plus user-edited custom state.
  */
 export type SensoryProfileId =
-  | 'focusFlow'
-  | 'dyslexiaEase'
-  | 'lowStimulation'
-  | 'highContrastNight'
-  | 'custom';
+  'focusFlow' | 'dyslexiaEase' | 'lowStimulation' | 'highContrastNight' | 'custom';
 
 /**
  * Complete sensory and pacing configuration persisted and exported by the user.

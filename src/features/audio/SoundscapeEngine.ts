@@ -67,10 +67,7 @@ export class SoundscapeEngine {
     if (!this.context || !this.masterGain) {
       return;
     }
-    this.masterGain.gain.setValueAtTime(
-      this.clampVolume(volume) * 0.35,
-      this.context.currentTime,
-    );
+    this.masterGain.gain.setValueAtTime(this.clampVolume(volume) * 0.35, this.context.currentTime);
   }
 
   /**

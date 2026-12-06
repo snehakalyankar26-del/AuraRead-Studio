@@ -27,7 +27,8 @@ export function useFocusTrap(
       return;
     }
 
-    openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    openerRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const container = containerRef.current;
     if (!container) {
       return;

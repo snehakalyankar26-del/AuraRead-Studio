@@ -1,13 +1,24 @@
 import { VALIDATION_LIMITS } from '../constants/validationLimits';
 
-const UNSAFE_CONTROL_CHARS_REGEX = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
+function isAllowedCharCode(code: number): boolean {
+  if (code === 0x09 || code === 0x0a || code === 0x0d) {
+    return true;
+  }
+  return code >= 0x20 && code !== 0x7f;
+}
 
 /**
  * Strips unsafe control characters, normalizes line endings, and bounds document length.
  */
 export function sanitizeDocumentText(rawInput: string): string {
-  const withoutUnsafeChars = rawInput.replace(UNSAFE_CONTROL_CHARS_REGEX, '');
-  const normalizedNewlines = withoutUnsafeChars.replace(/\r\n?/g, '\n');
+  let clean = '';
+  for (let index = 0; index < rawInput.length; index += 1) {
+    const code = rawInput.charCodeAt(index);
+    if (isAllowedCharCode(code)) {
+      clean += rawInput.charAt(index);
+    }
+  }
+  const normalizedNewlines = clean.replace(/\r\n?/g, '\n');
   if (normalizedNewlines.length <= VALIDATION_LIMITS.MAX_DOCUMENT_LENGTH) {
     return normalizedNewlines;
   }

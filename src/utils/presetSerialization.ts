@@ -40,11 +40,7 @@ function clampNumber(
   return Math.round(bounded * factor) / factor;
 }
 
-function pickEnum<T extends string>(
-  raw: unknown,
-  allowed: Set<T>,
-  fallback: T,
-): T {
+function pickEnum<T extends string>(raw: unknown, allowed: Set<T>, fallback: T): T {
   return typeof raw === 'string' && allowed.has(raw as T) ? (raw as T) : fallback;
 }
 

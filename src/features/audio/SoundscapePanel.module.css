@@ -1,0 +1,73 @@
+.panel {
+  padding: 20px;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+  display: grid;
+  gap: 12px;
+}
+
+.heading {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+}
+
+.buttonGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 480px) {
+  .buttonGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.soundButton {
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-canvas);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.soundButtonActive {
+  background-color: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+
+.volumeRow {
+  display: grid;
+  gap: 4px;
+}
+
+.volumeHeader {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.rangeInput {
+  width: 100%;
+  min-height: 28px;
+  accent-color: var(--accent);
+}
+
+.notice {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--danger);
+  font-weight: 600;
+}

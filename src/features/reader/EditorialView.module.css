@@ -1,0 +1,85 @@
+.container {
+  display: grid;
+  gap: 16px;
+}
+
+.spotlightBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+}
+
+.spotlightInfo {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.spotlightButtons {
+  display: flex;
+  gap: 8px;
+}
+
+.navButton {
+  min-height: 44px;
+  padding: 6px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-surface);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.navButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.canvas {
+  max-width: var(--reader-measure);
+  margin: 0 auto;
+  width: 100%;
+  font-family: var(--reader-font-family);
+  font-size: var(--reader-font-size);
+  line-height: var(--reader-line-height);
+  letter-spacing: var(--reader-letter-spacing);
+  display: grid;
+  gap: 1.15em;
+}
+
+.paragraph {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  border-left: 4px solid transparent;
+  overflow-wrap: break-word;
+  transition:
+    opacity var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.paragraphActive {
+  background-color: var(--bg-elevated);
+  border-left-color: var(--accent);
+}
+
+.paragraphDimmed {
+  opacity: 0.48;
+}
+
+.anchorPrefix {
+  font-weight: 700;
+}
+
+.emptyState {
+  padding: 32px 20px;
+  text-align: center;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--border-strong);
+  color: var(--text-secondary);
+}
